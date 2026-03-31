@@ -11,7 +11,7 @@ export const authMiddleware = (req: any, res: Response, next: NextFunction) => {
 
   // Local Dev Bypass Token
   if (process.env.NODE_ENV !== 'production' && authHeader === 'Bearer dev-super-admin') {
-     req.user = { id: 1, role: 'super_admin' };
+     req.user = { userId: 1, id: 1, role: 'super_admin', outletIds: [1] };
      return next();
   }
 

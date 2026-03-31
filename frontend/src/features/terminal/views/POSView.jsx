@@ -1,31 +1,60 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { POSHeader, SearchBar } from '../components/NavComponents';
+import { POSHeader, CategoryTabs, SearchBar } from '../components/NavComponents';
 import { ProductCard } from '../components/ProductCard';
 import { CartItem } from '../components/CartItem';
 import { CartSummary } from '../components/CartSummary';
-import { RotateCcw, ChevronLeft, Search, Loader2 } from 'lucide-react';
+import { 
+  RotateCcw, 
+  ChevronLeft, 
+  Search, 
+  Loader2, 
+  Pause, 
+  ListOrdered, 
+  Play, 
+  X, 
+  Monitor, 
+  Calculator, 
+  ArrowRight,
+  AlertCircle,
+  Layout
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/context/AuthContext';
 import { useToast } from '../../../shared/context/ToastContext';
 import { usePOS } from '../context/POSContext';
 import SessionModal from '../components/SessionModal';
 import CheckoutModal from '../components/CheckoutModal';
 import ReceiptModal from '../components/ReceiptModal';
+import CloseTillModal from '../components/CloseTillModal';
+import TillManagementModal from '../components/TillManagementModal';
+// Removed HeldBillsModal as per user request for simpler dropdown
 
 import '../styles/tablet-768.css';
 
 export default function POSView() {
+  const navigate = useNavigate();
   const { token, outletId } = useAuth();
-  const { activeSession, activeSale, addToCart, updateQty, completeSale, resetSale, lastTouchedId, loading: posLoading } = usePOS();
+  const { 
+    activeSession, activeSale, addToCart, updateQty, completeSale, resetSale, 
+    lastTouchedId, loading: posLoading, holdSale, resumeSale, suspendedSales,
+    fetchTills
+  } = usePOS();
   const toast = useToast();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [isCatalogOpen, setIsCatalogOpen] = useState(false);
+  const [categories, setCategories] = useState([]);
+  const [isCatalogOpen, setIsCatalogOpen] = useState(true);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isReceiptOpen, setIsReceiptOpen] = useState(false);
+  const [isHeldBillsOpen, setIsHeldBillsOpen] = useState(false);
+  const [isCloseTillOpen, setIsCloseTillOpen] = useState(false);
+  const [isTillManagementOpen, setIsTillManagementOpen] = useState(false);
+  const [isSessionOpen, setIsSessionOpen] = useState(false);
   const [completedSaleData, setCompletedSaleData] = useState(null);
   const [initialPaymentMethod, setInitialPaymentMethod] = useState(null);
+  const [activeCategory, setActiveCategory] = useState('all');
 
   const searchInputRef = useRef(null);
   const scannerBuffer = useRef('');
@@ -34,7 +63,6 @@ export default function POSView() {
   const cart = useMemo(() => {
     if (!activeSale || !activeSale.lines) return [];
 
-    // Custom sort: lastTouchedId first, then ID descending
     const sortedLines = [...activeSale.lines].sort((a, b) => {
       if (a.id === lastTouchedId) return -1;
       if (b.id === lastTouchedId) return 1;
@@ -42,7 +70,7 @@ export default function POSView() {
     });
 
     return sortedLines.map(line => ({
-      cartId: line.id, // Database Line ID
+      cartId: line.id,
       id: line.productId,
       name: line.product?.name || 'Product',
       price: Number(line.unitPrice),
@@ -61,6 +89,12 @@ export default function POSView() {
       total: Number(activeSale.total)
     };
   }, [activeSale]);
+
+  useEffect(() => {
+    if (outletId) {
+        fetchTills(outletId);
+    }
+  }, [outletId, fetchTills]);
 
   useEffect(() => {
     fetchProducts();
@@ -101,21 +135,43 @@ export default function POSView() {
   };
 
   const lookupBarcode = async (barcode) => {
+    if (!activeSession) {
+      toast.error("Please open till first");
+      return;
+    }
     await addToCart({ barcode, qty: 1 });
     toast.success(`Scanned: ${barcode}`);
   };
 
   const filteredProducts = useMemo(() => {
-    if (!searchQuery) return products;
-    const query = searchQuery.toLowerCase();
-    return products.filter(p =>
-      p.name.toLowerCase().includes(query) ||
-      p.sku.toLowerCase().includes(query) ||
-      p.barcodes?.some(b => b.barcode && b.barcode.toLowerCase().includes(query))
-    );
-  }, [searchQuery, products]);
+    let result = products;
+
+    // Category filter
+    if (activeCategory !== 'all') {
+      result = result.filter(p => {
+        const cat = p.category?.name?.toLowerCase() || 'others product';
+        return cat === activeCategory;
+      });
+    }
+
+    // Search filter
+    if (searchQuery) {
+      const query = searchQuery.toLowerCase();
+      result = result.filter(p =>
+        p.name.toLowerCase().includes(query) ||
+        p.sku.toLowerCase().includes(query) ||
+        p.barcodes?.some(b => b.barcode && b.barcode.toLowerCase().includes(query))
+      );
+    }
+
+    return result;
+  }, [searchQuery, products, activeCategory]);
 
   const handleAddToCart = async (product) => {
+    if (!activeSession) {
+      toast.error("Please open till first");
+      return;
+    }
     await addToCart({
       productId: product.id,
       variantId: product.selectedVariant?.id || null,
@@ -140,13 +196,9 @@ export default function POSView() {
   const handleCheckout = (method) => {
     if (cart.length === 0) return;
     
-    if (method === 'card') {
-      // Immediate completion for Card as requested
-      onCompleteSale([{ method: 'card', amount: totals.total }]);
-    } else {
-      setInitialPaymentMethod(method);
-      setIsCheckoutOpen(true);
-    }
+    // Always open the new modern split-payment modal
+    setInitialPaymentMethod(method === 'split' ? 'card' : method);
+    setIsCheckoutOpen(true);
   };
 
   const onCompleteSale = async (payments) => {
@@ -161,7 +213,7 @@ export default function POSView() {
   const closeReceiptAndNewSale = () => {
     setIsReceiptOpen(false);
     setCompletedSaleData(null);
-    setIsCatalogOpen(true); // Open catalog for next sale
+    setIsCatalogOpen(true);
     setTimeout(() => {
       if (searchInputRef.current) searchInputRef.current.focus();
     }, 100);
@@ -169,110 +221,193 @@ export default function POSView() {
 
   useEffect(() => {
     if (isCatalogOpen && searchInputRef.current) {
-      searchInputRef.current.focus();
+      setTimeout(() => {
+        searchInputRef.current.focus();
+      }, 350); // Delay to match drawer transition (300ms)
     }
   }, [isCatalogOpen]);
 
-  if (!activeSession) {
-    return <SessionModal />;
-  }
-
   return (
-    <div className="h-screen w-full flex flex-col bg-white overflow-hidden font-sans">
-      <POSHeader onToggleCatalog={() => setIsCatalogOpen(true)} />
+    <div className="h-[100dvh] w-screen flex flex-col bg-bg-canvas overflow-hidden font-sans">
+      {/* ─── Global Header ─── */}
+      <POSHeader 
+        onSetCustomer={() => toast.info("Customer Selection - Coming Soon")}
+      />
 
-      <div className="pos-container flex-1 flex overflow-hidden bg-slate-50/30 xl:p-4 gap-4 relative">
+      {/* ─── Main Terminal Layout ─── */}
+      <div className="pos-container flex-1 flex gap-6 px-6 pt-4 pb-4 overflow-hidden relative">
 
-        {/* Loading / Sync Indicator */}
+        {/* Global Loading Overlay */}
         {posLoading && (
-          <div className="absolute top-8 right-8 z-[60] flex items-center gap-2 bg-white/80 backdrop-blur px-4 py-2 rounded-full shadow-premium border border-brand-orange/20 animate-in fade-in slide-in-from-top-4">
-            <Loader2 className="w-4 h-4 text-brand-orange animate-spin" />
-            <span className="text-[10px] font-black uppercase tracking-widest text-brand-orange">Syncing Basket</span>
+          <div className="absolute top-6 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 bg-brand-primary text-white px-6 py-3 rounded-2xl shadow-2xl shadow-brand-primary/20 animate-in slide-in-from-top-4">
+            <Loader2 className="w-5 h-5 animate-spin" />
+            <span className="text-[12px] font-black uppercase tracking-widest">Processing Transaction</span>
           </div>
         )}
 
-        {/* Product Catalog Panel */}
-        <div className={`product-panel flex-1 flex flex-col bg-white shadow-sm overflow-hidden min-w-0 xl:rounded-[40px] xl:border-2 border-brand-orange/30 
-          ${isCatalogOpen ? 'drawer-open' : 'drawer-closed'} transition-all duration-300 ease-in-out`}>
+        {/* ═══ LEFT: Product Catalog (60%) ═══ */}
+        <div className={`product-panel flex-1 flex flex-col bg-white rounded-t-[32px] border-t border-x border-slate-200 overflow-hidden min-w-0 
+          ${isCatalogOpen ? 'drawer-open' : 'drawer-closed'} transition-all duration-300 ease-in-out shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.05)]`}>
+          
+          {/* Search Above Products - Research-Backed Position */}
+          <SearchBar onSearch={setSearchQuery} searchInputRef={searchInputRef} />
 
-          <div className="flex items-start justify-between pr-8 sticky top-0 bg-white z-50 transition-all duration-300">
-            <SearchBar
-              inputRef={searchInputRef}
-              value={searchQuery}
-              onChange={setSearchQuery}
-            />
-            <button
-              onClick={() => setIsCatalogOpen(false)}
-              className="xl:hidden mt-7 mr-4 flex-shrink-0 w-12 h-12 bg-[#FEF2F2] text-[#EF4444] rounded-full flex items-center justify-center hover:bg-red-100/80 transition-all border border-red-100/30 shadow-sm"
-              title="Back"
-            >
-              <ChevronLeft className="w-8 h-8 pr-1" strokeWidth={2.5} />
-            </button>
-          </div>
+          {/* Category Tabs Integration */}
+          <CategoryTabs 
+            categories={categories}
+            activeCategory={activeCategory}
+            onSelectCategory={setActiveCategory}
+          />
 
-          <div className="flex-1 overflow-y-auto px-6 pt-6 pb-20 no-scrollbar">
+          <div className="flex-1 overflow-y-auto px-10 pt-8 pb-12 no-scrollbar bg-slate-50/30">
             {loading ? (
-              <div className="h-full flex flex-col items-center justify-center gap-4 text-slate-300">
-                <Loader2 className="w-12 h-12 animate-spin" strokeWidth={1} />
-                <span className="font-bold text-sm tracking-[0.2em] uppercase">Loading Products</span>
+              <div className="h-full flex flex-col items-center justify-center gap-6 text-slate-300">
+                <Loader2 className="w-16 h-16 animate-spin text-brand-primary" strokeWidth={1} />
+                <span className="font-black text-sm tracking-[0.3em] uppercase text-slate-400">Syncing Inventory</span>
               </div>
-            ) : (
-              <div className="product-grid grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+            ) : filteredProducts.length > 0 ? (
+              <div className="product-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-3 gap-6">
                 {filteredProducts.map(product => (
                   <ProductCard key={product.id} product={product} onAdd={handleAddToCart} />
                 ))}
+              </div>
+            ) : (
+              <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-6 opacity-40">
+                <Search className="w-20 h-20" strokeWidth={1} />
+                <span className="font-black text-sm tracking-[0.3em] uppercase">No matching products</span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Transaction Panel */}
-        <div className={`transaction-panel flex-shrink-0 bg-white xl:rounded-[40px] flex flex-col shadow-premium xl:border-2 border-brand-orange/30 overflow-hidden transition-all duration-300
-          ${isCatalogOpen ? 'xl:w-[30%] hidden xl:flex' : 'w-full xl:w-[30%]'}`}>
+        {/* ═══ RIGHT: Checkout Sidebar (40%) ═══ */}
+        <div className={`transaction-panel flex-shrink-0 bg-white flex flex-col rounded-t-[32px] border-t border-x border-slate-200 overflow-hidden transition-all duration-300 shadow-[0_-4px_30px_-10px_rgba(0,0,0,0.08)]
+          ${isCatalogOpen ? 'xl:w-[42%] hidden xl:flex' : 'w-full xl:w-[42%]'}`}>
 
-          <div className="xl:hidden p-6 pb-2">
-            <div className="relative group cursor-pointer" onClick={() => setIsCatalogOpen(true)}>
-              <Search className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-slate-400 group-hover:text-brand-blue transition-colors" />
-              <div className="w-full bg-slate-50 border-2 border-slate-100 rounded-[30px] py-6 pl-16 pr-6 text-lg font-bold text-slate-400 flex items-center shadow-inner group-hover:border-brand-blue/30 transition-all">
-                Scan or search product
+          {/* Panel Header */}
+          <div className="px-8 pt-4 pb-4 flex items-center justify-between flex-shrink-0 relative">
+            <div className="flex items-center gap-3">
+               <h2 className="text-xl font-black text-brand-navy tracking-tight">Active Basket</h2>
+            </div>
+            
+            <div className="flex items-center gap-3">
+              <div className="relative">
+                {activeSale?.lines?.length > 0 ? (
+                  <button
+                    onClick={holdSale}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-brand-secondary text-black rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-brand-secondary/20 active:scale-95 transition-all"
+                  >
+                    <Pause className="w-4 h-4" />
+                    Hold
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setIsHeldBillsOpen(!isHeldBillsOpen)}
+                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all
+                      ${suspendedSales?.length > 0 
+                        ? 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 active:scale-95 shadow-sm' 
+                        : 'bg-slate-100 text-slate-400 opacity-50 cursor-not-allowed'}`}
+                    disabled={!suspendedSales?.length}
+                  >
+                    {isHeldBillsOpen ? <X className="w-4 h-4" /> : <ListOrdered className="w-4 h-4" />}
+                    Held {suspendedSales?.length ? `(${suspendedSales.length})` : ''}
+                  </button>
+                )}
+
+                {/* Inline Held Bills Dropdown - Research-Backed Compact View */}
+                {isHeldBillsOpen && !activeSale?.lines?.length && suspendedSales?.length > 0 && (
+                  <div className="absolute right-0 top-full mt-3 w-80 bg-white rounded-[24px] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] border border-slate-100 z-[70] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
+                    <div className="p-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between font-black text-[10px] uppercase tracking-[0.2em] text-slate-400">
+                      <span>Held Transactions</span>
+                    </div>
+                    <div className="max-h-[350px] overflow-y-auto no-scrollbar py-2">
+                       {suspendedSales.map((sale) => (
+                         <div 
+                           key={sale.id}
+                           onClick={() => {
+                             resumeSale(sale.id);
+                             setIsHeldBillsOpen(false);
+                           }}
+                           className="px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors flex items-center justify-between border-b last:border-0 border-slate-100 group"
+                         >
+                            <div className="flex flex-col">
+                               <span className="text-sm font-black text-brand-navy uppercase truncate w-32">{sale.saleRef || `#${sale.id}`}</span>
+                               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                                 {new Date(sale.updatedAt || sale.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {sale.lines?.length || 0} Items
+                               </span>
+                            </div>
+                            <div className="text-right">
+                               <p className="text-sm font-black text-brand-primary tabular-nums">£{Number(sale.total).toFixed(2)}</p>
+                            </div>
+                         </div>
+                       ))}
+                    </div>
+                  </div>
+                )}
               </div>
+
+              <button
+                onClick={handleReset}
+                disabled={!activeSale}
+                className="flex items-center justify-center w-11 h-11 bg-slate-50 text-brand-error border border-slate-200 rounded-xl hover:bg-brand-error hover:text-white transition-all disabled:opacity-30 active:scale-95"
+                title="Reset Order"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
           </div>
 
-          <div className="p-6 pb-4 flex items-center justify-between flex-shrink-0">
-            <h2 className="text-xl font-extrabold text-brand-navy">Detail Transaction</h2>
-            <button
-              onClick={handleReset}
-              disabled={!activeSale}
-              className="p-3 bg-red-50 text-red-500 rounded-2xl hover:bg-red-100 transition-all flex items-center justify-center border border-red-100/50 disabled:opacity-30"
-            >
-              <RotateCcw className="w-5 h-5" />
-            </button>
+          <div className="px-8 pb-4">
+             <div className="h-px bg-slate-100 w-full" />
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6 no-scrollbar">
-            {cart.length > 0 ? (
-              cart.map(item => (
-                <div key={item.cartId} className="cart-item-wrapper mb-4">
+          {/* Basket Content Area */}
+          <div className="flex-1 overflow-y-auto no-scrollbar py-2">
+            {!activeSession ? (
+              /* ─── No Active Session State ─── */
+              <div className="h-full flex flex-col items-center justify-center text-center px-12 gap-8 animate-in fade-in zoom-in duration-500">
+                <div className="w-24 h-24 rounded-[40px] bg-slate-50 border-2 border-slate-100 flex items-center justify-center">
+                   <Monitor className="w-10 h-10 text-slate-200" />
+                </div>
+                <div className="space-y-3">
+                   <h3 className="text-2xl font-black text-brand-navy uppercase tracking-tight">Post Locked</h3>
+                   <p className="text-sm font-bold text-slate-400 uppercase tracking-widest leading-relaxed">
+                     Open your register session to start processing transactions
+                   </p>
+                </div>
+                <button 
+                  onClick={() => setIsSessionOpen(true)}
+                  className="w-full py-6 bg-brand-primary text-white rounded-[24px] font-black text-sm uppercase tracking-[0.2em] shadow-2xl shadow-brand-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-4"
+                >
+                  <Play className="w-5 h-5" />
+                  Initialize Session
+                </button>
+              </div>
+            ) : cart.length > 0 ? (
+              <div className="space-y-1">
+                {cart.map(item => (
                   <CartItem
+                    key={item.cartId}
                     item={item}
                     onUpdateQty={handleUpdateQty}
                     onRemove={handleRemove}
                     isProcessing={item.cartId === lastTouchedId && posLoading}
                   />
-                </div>
-              ))
+                ))}
+              </div>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-4 opacity-50">
-                <div className="w-20 h-20 rounded-full bg-slate-100 flex items-center justify-center">
-                  <RotateCcw className="w-8 h-8" />
+              /* ─── Empty Basket State ─── */
+              <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-6 opacity-30 animate-in fade-in duration-700">
+                <div className="w-24 h-24 rounded-[40px] bg-slate-50 border-2 border-slate-100 flex items-center justify-center">
+                  <RotateCcw className="w-10 h-10 text-slate-200" />
                 </div>
-                <span className="font-bold text-sm tracking-widest uppercase">Cart is Empty</span>
+                <span className="font-black text-xs tracking-[0.3em] uppercase text-slate-400">Awaiting Items...</span>
               </div>
             )}
           </div>
 
-          <div className="p-6 pt-2 bg-white flex-shrink-0">
+          {/* Checkout Footer */}
+          <div className="flex-shrink-0 bg-slate-50/50 border-t border-slate-100">
             <CartSummary
               subtotal={totals.subtotal}
               tax={totals.tax}
@@ -283,6 +418,12 @@ export default function POSView() {
           </div>
         </div>
       </div>
+
+      {/* Modals */}
+      <SessionModal 
+        isOpen={isSessionOpen}
+        onClose={() => setIsSessionOpen(false)}
+      />
 
       <CheckoutModal
         isOpen={isCheckoutOpen}
@@ -297,6 +438,16 @@ export default function POSView() {
         isOpen={isReceiptOpen}
         onClose={closeReceiptAndNewSale}
         saleData={completedSaleData}
+      />
+
+      <CloseTillModal 
+        isOpen={isCloseTillOpen}
+        onClose={() => setIsCloseTillOpen(false)}
+      />
+
+      <TillManagementModal 
+        isOpen={isTillManagementOpen}
+        onClose={() => setIsTillManagementOpen(false)}
       />
     </div>
   );

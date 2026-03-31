@@ -180,11 +180,41 @@ export default function DashboardView() {
           </div>
         </div>
 
-        {/* Right Column (Categories + Products) */}
+        {/* Right Column (Categories + Products + Tills) */}
         <div className="lg:col-span-1 space-y-6">
           
+          {/* Live Till Status Card */}
+          <div className="bg-brand-navy p-8 rounded-[32px] shadow-lg shadow-brand-navy/20 flex flex-col relative overflow-hidden group">
+            <div className="absolute -right-4 -top-4 w-32 h-32 bg-white/5 rounded-full blur-3xl group-hover:scale-150 transition-transform duration-700"></div>
+            <div className="flex items-center justify-between mb-6 relative z-10">
+              <h2 className="text-lg font-extrabold text-white">Live Till Status</h2>
+              <div className="w-8 h-8 rounded-xl bg-white/10 flex items-center justify-center">
+                <Monitor className="w-4 h-4 text-brand-orange" />
+              </div>
+            </div>
+            
+            <div className="flex items-end gap-3 mb-8 relative z-10">
+              <span className="text-4xl font-black text-white">04</span>
+              <span className="text-xs font-bold text-white/50 mb-2 uppercase tracking-widest">Active Registers</span>
+            </div>
+
+            <div className="space-y-4 relative z-10">
+              <div className="flex items-center justify-between p-3 rounded-2xl bg-white/5 border border-white/10">
+                <span className="text-[11px] font-black text-white/50 uppercase tracking-widest">Today's Variance</span>
+                <span className="text-sm font-black text-emerald-400">+$12.40</span>
+              </div>
+              <button 
+                onClick={() => window.location.href='/dashboard/tills'}
+                className="w-full py-3 bg-brand-orange text-white rounded-xl font-black text-[11px] uppercase tracking-widest hover:bg-white hover:text-brand-navy transition-all flex items-center justify-center gap-2"
+              >
+                Auditing Center
+                <ArrowUpRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
           {/* Top Categories Donut Chart */}
-          <div className="bg-white p-8 rounded-[32px] border border-slate-100 shadow-sm h-[400px] flex flex-col items-center relative">
+          <div className="bg-white p-8 rounded-[32px] border border-slate-100 shadow-sm h-[380px] flex flex-col items-center relative">
             <div className="flex items-center justify-between w-full mb-8">
               <h2 className="text-lg font-extrabold text-brand-navy">Top Categories</h2>
               <button className="text-sm font-bold text-slate-400 hover:text-brand-navy">See All</button>

@@ -17,6 +17,7 @@ router.post('/:id/discount', authMiddleware, roleGuard(['super_admin', 'supervis
 router.post('/:id/promo', authMiddleware, roleGuard(allowedRoles), SalesController.applyPromo);
 
 // Status Management
+router.get('/suspended/:sessionId', authMiddleware, roleGuard(allowedRoles), SalesController.getSuspendedSales);
 router.post('/:id/suspend', authMiddleware, roleGuard(allowedRoles), SalesController.suspendSale);
 router.post('/:id/resume', authMiddleware, roleGuard(allowedRoles), SalesController.resumeSale);
 

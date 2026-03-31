@@ -2,14 +2,26 @@ import { Request, Response } from 'express';
 import { TillsService } from './tills.service';
 import { createTillSchema, updateTillSchema } from './tills.schema';
 import { success, error } from '../../shared/utils/response';
+import { openSessionSchema, closeSessionSchema, cashMovementSchema } from './tills.schema';
 
 export class TillsController {
   static async openSession(req: Request, res: Response) {
     try {
-      const { tillId, openingFloat } = req.body;
-      const session = await TillsService.openSession((req as any).user.userId, tillId, openingFloat);
+      const result = openSessionSchema.safeParse(req.body);
+      if (!result.success) {
+        return error(res, 'Invalid float amount', 'BAD_REQUEST', 400, result.error.format());
+      }
+      const { tillId } = req.body;
+      const { openingFloat } = result.data;
+      const session = await TillsService.openSession((req as any).user.userId, parseInt(tillId), openingFloat);
       return success(res, session, 201);
     } catch (err: any) {
+      if (err.message === 'SESSION_ALREADY_OPEN_ON_TILL') {
+        return error(res, 'This till already has an open session.', 'CONFLICT', 400);
+      }
+      if (err.message === 'USER_ALREADY_HAS_OPEN_SESSION') {
+        return error(res, 'You already have an open session on another till. Please close it first.', 'CONFLICT', 400);
+      }
       return error(res, err.message, 'SESSION_ERROR', 400);
     }
   }
@@ -17,11 +29,69 @@ export class TillsController {
   static async closeSession(req: Request, res: Response) {
     try {
       const sessionId = parseInt(req.params.id);
-      const { closingCash } = req.body;
-      const session = await TillsService.closeSession((req as any).user.id, sessionId, closingCash);
+      const result = closeSessionSchema.safeParse(req.body);
+      if (!result.success) {
+         return error(res, 'Invalid closing cash amount', 'BAD_REQUEST', 400, result.error.format());
+      }
+      const { closingCash } = result.data;
+      const session = await TillsService.closeSession((req as any).user.userId, sessionId, closingCash);
       return success(res, session);
     } catch (err: any) {
       return error(res, err.message, 'SESSION_ERROR', 400);
+    }
+  }
+
+  static async liftCash(req: Request, res: Response) {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const result = cashMovementSchema.safeParse(req.body);
+      if (!result.success) return error(res, 'Invalid input', 'BAD_REQUEST', 400, result.error.format());
+      
+      const { amount, reason } = result.data;
+      const movement = await TillsService.recordCashMovement((req as any).user.userId, sessionId, 'lift', amount, reason);
+      return success(res, movement, 201);
+    } catch (err: any) {
+      return error(res, err.message, 'MOVEMENT_ERROR', 400);
+    }
+  }
+
+  static async dropCash(req: Request, res: Response) {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const result = cashMovementSchema.safeParse(req.body);
+      if (!result.success) return error(res, 'Invalid input', 'BAD_REQUEST', 400, result.error.format());
+      
+      const { amount, reason } = result.data;
+      const movement = await TillsService.recordCashMovement((req as any).user.userId, sessionId, 'drop', amount, reason);
+      return success(res, movement, 201);
+    } catch (err: any) {
+      return error(res, err.message, 'MOVEMENT_ERROR', 400);
+    }
+  }
+
+  static async getSessions(req: Request, res: Response) {
+    try {
+      const { tillId, status, from, to } = req.query;
+      const sessions = await TillsService.getSessions({
+        tillId: tillId ? parseInt(tillId as string) : undefined,
+        status: status as 'open' | 'closed',
+        from: from ? new Date(from as string) : undefined,
+        to: to ? new Date(to as string) : undefined
+      });
+      return success(res, sessions);
+    } catch (err: any) {
+      return error(res, 'Could not fetch sessions', 'SERVER_ERROR', 500);
+    }
+  }
+
+  static async getSessionDetails(req: Request, res: Response) {
+    try {
+      const sessionId = parseInt(req.params.id);
+      const session = await TillsService.getSessionDetails(sessionId);
+      if (!session) return error(res, 'Session not found', 'NOT_FOUND', 404);
+      return success(res, session);
+    } catch (err: any) {
+      return error(res, 'Could not fetch session details', 'SERVER_ERROR', 500);
     }
   }
 
@@ -86,7 +156,8 @@ export class TillsController {
           if (err.message === 'TILL_HAS_HISTORY_CANNOT_DELETE') {
               return error(res, 'Cannot delete a till that has session history. Deactivate it instead.', 'BUSINESS_RULE_VIOLATION', 400);
           }
-          return error(res, 'Could not delete till', 'SERVER_ERROR', 500);
       }
   }
 }
+
+export default TillsController;

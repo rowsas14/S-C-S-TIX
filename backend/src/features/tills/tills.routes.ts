@@ -15,8 +15,17 @@ router.put('/:id', authMiddleware, roleGuard(['super_admin']), TillsController.u
 router.delete('/:id', authMiddleware, roleGuard(['super_admin']), TillsController.deleteTill);
 
 // Session Management
+// Base pattern: /api/tills/sessions
 router.post('/sessions/open', authMiddleware, TillsController.openSession);
 router.post('/sessions/:id/close', authMiddleware, TillsController.closeSession);
 router.get('/sessions/active/:tillId', authMiddleware, TillsController.getActiveSession);
+
+// Cash Movements (Cashier / Supervisor / Admin)
+router.post('/sessions/:id/lift', authMiddleware, roleGuard(['cashier', 'supervisor', 'super_admin', 'store_admin']), TillsController.liftCash);
+router.post('/sessions/:id/drop', authMiddleware, roleGuard(['cashier', 'supervisor', 'super_admin', 'store_admin']), TillsController.dropCash);
+
+// Querying Sessions
+router.get('/sessions', authMiddleware, roleGuard(['supervisor', 'super_admin', 'store_admin']), TillsController.getSessions);
+router.get('/sessions/:id', authMiddleware, roleGuard(['supervisor', 'super_admin', 'store_admin']), TillsController.getSessionDetails);
 
 export default router;

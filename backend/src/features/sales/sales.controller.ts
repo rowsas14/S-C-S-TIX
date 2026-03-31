@@ -87,6 +87,16 @@ export class SalesController {
     }
   }
 
+  static async getSuspendedSales(req: Request, res: Response) {
+    try {
+      const sessionId = parseInt(req.params.sessionId);
+      const sales = await SalesService.getSuspendedSales(sessionId);
+      return success(res, sales);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  }
+
   static async completeSale(req: Request, res: Response) {
     try {
       const saleId = parseInt(req.params.id);

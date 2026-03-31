@@ -1,63 +1,66 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
   
-  --color-brand-orange: #E6701E;
-  --color-brand-blue: #2471E7;
-  --color-brand-lightBlue: #5BB3FD;
-  --color-brand-navy: #0A1C40;
+  /* Research-Backed High-Visibility Palette */
+  --color-brand-primary: #007ACC;       /* High-Visibility Blue */
+  --color-brand-secondary: #FFA500;     /* Contrasting Orange */
+  --color-brand-success: #28A745;       /* Medium Green Success */
+  --color-brand-error: #DC3545;         /* Bold Red Error */
+  --color-brand-warning: #FFC107;       /* Bright Amber Warning */
   
-  --color-primary-50: #f0f3f9;
-  --color-primary-100: #e1e7f3;
-  --color-primary-200: #c3cfeb;
-  --color-primary-300: #a5b7e2;
-  --color-primary-400: #6987d1;
-  --color-primary-500: #2d57c0;
-  --color-primary-600: #2471E7;
-  --color-primary-700: #203d86;
-  --color-primary-800: #152959;
-  --color-primary-900: #0A1C40;
-  --color-primary-950: #06112a;
+  /* Modern Surface Backgrounds */
+  --color-bg-canvas: #FFFFFF;           /* Pure White Canvas for Max Contrast */
+  --color-bg-surface: #F8FAFC;          /* Extremely light gray surface */
+  --color-bg-recessed: #F1F5F9;         /* Inactive regions */
+  --color-brand-navy: #1E293B;          /* Deep Slate for Text/UI */
   
-  --shadow-premium: 0 10px 30px -5px rgba(0, 0, 0, 0.1), 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+  --shadow-premium: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-electric: 0 10px 15px -3px rgb(0 122 204 / 0.3);
 }
 
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@200;300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-bg-canvas text-brand-navy antialiased;
     font-family: var(--font-sans);
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-semibold tracking-tight text-slate-900;
+    @apply font-bold tracking-tight text-brand-navy;
   }
 }
 
 @layer components {
   .glass-card {
-    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-premium rounded-[32px];
+    @apply bg-white border border-slate-200 shadow-sm rounded-[16px];
   }
   
-  .btn-primary {
-    @apply px-4 py-2 bg-brand-blue text-white rounded-lg font-medium transition-all hover:bg-brand-blue/90 active:scale-95 disabled:opacity-50 disabled:pointer-events-none;
+  .btn-secondary {
+    @apply bg-bg-recessed text-brand-navy font-bold rounded-xl transition-all active:scale-95 text-center border border-slate-200;
   }
 
-  .btn-secondary {
-    @apply px-4 py-2 bg-white text-slate-700 border border-slate-200 rounded-lg font-medium transition-all hover:bg-slate-50 active:scale-95 disabled:opacity-50;
+  .btn-outline {
+    @apply px-4 py-2 bg-white text-brand-navy border-2 border-slate-100 rounded-xl font-bold transition-all hover:border-brand-primary hover:text-brand-primary active:scale-95 disabled:opacity-50;
+  }
+
+  /* POS Specific Alignment */
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 }
 
 @layer utilities {
-  /* Hide scrollbar for Chrome, Safari and Opera */
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
-  /* Hide scrollbar for IE, Edge and Firefox */
   .no-scrollbar {
-    -ms-overflow-style: none;  /* IE and Edge */
-    scrollbar-width: none;  /* Firefox */
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .electric-gradient {
+    background: linear-gradient(135deg, #070430 0%, #1A1A4D 100%);
   }
 }

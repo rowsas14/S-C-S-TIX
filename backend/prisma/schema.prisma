@@ -58,6 +58,7 @@ model User {
   closedSessions TillSession[]      @relation("ClosedSessions")
   requestedPromos PromotionRequest[] @relation("PromoRequests")
   resolvedPromos  PromotionRequest[] @relation("PromoResolutions")
+  createdCashMovements CashMovement[] @relation("CreatedMovements")
 
   @@map("users")
 }
@@ -311,6 +312,7 @@ model CashMovement {
   createdBy     Int         @map("created_by")
   createdAt     DateTime    @default(now()) @map("created_at")
   session       TillSession @relation(fields: [tillSessionId], references: [id])
+  createdByUser User        @relation("CreatedMovements", fields: [createdBy], references: [id])
 
   @@map("cash_movements")
 }

@@ -24,28 +24,28 @@ export default function TerminalCard({
     <div
       onClick={onAction}
       className={cn(
-        "relative group overflow-hidden rounded-[24px] md:rounded-[32px] p-6 md:p-8 lg:p-7 transition-all active:scale-95 cursor-pointer flex flex-col justify-between h-full",
-        isNavy ? "bg-brand-navy text-white shadow-xl shadow-brand-navy/20" :
-          isLight ? "bg-brand-blue/10 text-brand-navy hover:bg-brand-blue/15" :
-            "bg-white border border-slate-50 text-brand-navy shadow-premium hover:shadow-xl",
+        "relative group overflow-hidden rounded-[40px] p-10 transition-all active:scale-95 cursor-pointer flex flex-col justify-between h-full border-2",
+        isNavy ? "bg-brand-primary text-white shadow-2xl shadow-brand-primary/20 border-brand-primary" :
+          isLight ? "bg-brand-primary/5 text-brand-navy border-brand-primary/10 hover:bg-brand-primary/10" :
+            "bg-white border-slate-100 text-brand-navy shadow-sm hover:shadow-xl hover:border-brand-primary/20",
         className
       )}
     >
-      {/* Background Decor */}
+      {/* Background Decor - Semantic Visual Cue */}
       {isNavy && (
-        <div className="absolute top-0 right-0 p-8 text-white/5 group-hover:text-white/10 transition-colors">
-          <Icon className="w-32 h-32 -rotate-12 translate-x-8 -translate-y-8" />
+        <div className="absolute top-0 right-0 p-12 text-white/5 group-hover:text-white/10 transition-colors pointer-events-none">
+          <Icon className="w-48 h-48 -rotate-12 translate-x-12 -translate-y-12" />
         </div>
       )}
 
-      <div className="flex flex-row gap-6 min-h-0 h-full">
+      <div className="flex flex-row gap-10 min-h-0 h-full">
         <div className="flex-1 flex flex-col justify-between min-w-0">
           <div className="flex flex-col">
-            <div className="flex items-center mb-4 lg:mb-6">
+            <div className="flex items-center mb-8">
               {badge && (
                 <span className={cn(
-                  "px-3 py-1.5 rounded-full text-[10px] font-bold tracking-widest uppercase",
-                  isNavy ? "bg-white/10 text-white/70" : "bg-brand-navy text-white"
+                  "px-5 py-2 rounded-xl text-[11px] font-black tracking-[0.3em] uppercase border",
+                  isNavy ? "bg-white/10 text-white border-white/20" : "bg-brand-navy text-white border-brand-navy"
                 )}>
                   {badge}
                 </span>
@@ -53,36 +53,36 @@ export default function TerminalCard({
             </div>
 
             <h2 className={cn(
-              "text-xl md:text-2xl lg:text-3xl xl:text-4xl font-extrabold tracking-tight mb-2 lg:mb-3",
+              "text-5xl font-black tracking-tight mb-4 leading-tight",
               isNavy ? "text-white" : "text-brand-navy"
             )}>
               {title}
             </h2>
             <p className={cn(
-              "text-sm md:text-base lg:text-lg font-medium leading-relaxed text-balance",
-              isNavy ? "text-white/60" : "text-slate-500"
+              "text-lg font-black leading-relaxed opacity-70",
+              isNavy ? "text-white" : "text-slate-500"
             )}>
               {description}
             </p>
           </div>
 
-          <div className="mt-4 lg:mt-5 flex items-center gap-2 group/btn">
+          <div className="mt-8 flex items-center gap-2 group/btn">
             <span className={cn(
-              "text-xs md:text-sm font-bold tracking-tight px-4 md:px-6 py-2 md:py-3 lg:py-3.5 rounded-2xl flex items-center gap-2 transition-all",
-              isNavy ? "bg-[#D9E6FE] text-brand-navy" : "text-brand-blue group-hover:translate-x-1"
+              "text-[11px] font-black tracking-[0.3em] px-8 py-5 rounded-[24px] flex items-center gap-4 transition-all uppercase",
+              isNavy ? "bg-white text-brand-primary shadow-xl" : "bg-brand-primary text-white shadow-lg shadow-brand-primary/20"
             )}>
               {actionText}
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-5 h-5" />
             </span>
           </div>
         </div>
 
         <div className="flex flex-col items-end pt-2">
           <div className={cn(
-            "p-3 lg:p-5 rounded-3xl flex items-center justify-center transition-all shadow-sm",
-            isNavy ? "bg-white/10 text-white" : "bg-white text-brand-blue border border-slate-100"
+            "w-20 h-20 rounded-[28px] flex items-center justify-center transition-all shadow-premium",
+            isNavy ? "bg-white/10 text-white border border-white/20" : "bg-white text-brand-primary border border-slate-100"
           )}>
-            <Icon className="w-6 h-6 lg:w-8 lg:h-8" />
+            <Icon className="w-10 h-10" strokeWidth={2.5} />
           </div>
         </div>
       </div>

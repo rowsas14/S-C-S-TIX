@@ -14,6 +14,28 @@ export const POSProvider = ({ children }) => {
   const [tillId, setTillId] = useState(localStorage.getItem('tillId') || null);
   const [loading, setLoading] = useState(false);
   const [lastTouchedId, setLastTouchedId] = useState(null);
+  const [suspendedSales, setSuspendedSales] = useState([]);
+
+  const fetchSuspendedSales = useCallback(async () => {
+    if (!activeSession) return;
+    try {
+      const res = await fetch(`http://localhost:3000/api/sales/suspended/${activeSession.id}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (data.success) {
+        setSuspendedSales(data.data);
+      }
+    } catch (err) {
+      console.error('Failed to fetch suspended sales', err);
+    }
+  }, [activeSession, token]);
+
+  useEffect(() => {
+    if (activeSession) {
+      fetchSuspendedSales();
+    }
+  }, [activeSession, fetchSuspendedSales]);
 
   // Initialize: Check for active session if tillId exists
   const checkActiveSession = useCallback(async (selectedTillId) => {
@@ -57,7 +79,7 @@ export const POSProvider = ({ children }) => {
   }, [tillId, checkActiveSession]);
 
   // Start Session (Open Till)
-  const openSession = async (tillId, openingFloat) => {
+  const openSession = async (tillId, openingFloat, openingNote) => {
     setLoading(true);
     try {
       const res = await fetch('http://localhost:3000/api/tills/sessions/open', {
@@ -66,7 +88,7 @@ export const POSProvider = ({ children }) => {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}` 
         },
-        body: JSON.stringify({ tillId, openingFloat })
+        body: JSON.stringify({ tillId, openingFloat, openingNote })
       });
       const data = await res.json();
       if (data.success) {
@@ -95,7 +117,7 @@ export const POSProvider = ({ children }) => {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}` 
         },
-        body: JSON.stringify({ tillSessionId: activeSession.id })
+        body: JSON.stringify({ tillSessionId: Number(activeSession.id) })
       });
       const data = await res.json();
       if (data.success) {
@@ -202,6 +224,109 @@ export const POSProvider = ({ children }) => {
       setLastTouchedId(null);
   };
 
+  const holdSale = async () => {
+    if (!activeSale) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`http://localhost:3000/api/sales/${activeSale.id}/suspend`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to hold sale');
+      setActiveSale(null);
+      setLastTouchedId(null);
+      toast.success("Bill held successfully");
+      fetchSuspendedSales();
+    } catch (err) {
+      toast.error(err.message || "Failed to hold bill");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const resumeSale = async (saleId) => {
+    if (activeSale && activeSale.lines && activeSale.lines.length > 0) {
+      toast.error("Please hold or complete current bill first");
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await fetch(`http://localhost:3000/api/sales/${saleId}/resume`, {
+        method: 'POST',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Failed to resume sale');
+      setActiveSale(data);
+      toast.success(`Resumed bill ${data.saleRef}`);
+      fetchSuspendedSales();
+    } catch (err) {
+      toast.error(err.message || "Failed to resume bill");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const closeSession = async (closingCash) => {
+    if (!activeSession) return { success: false, error: "No active session" };
+    setLoading(true);
+    try {
+      const res = await fetch(`http://localhost:3000/api/tills/sessions/${activeSession.id}/close`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
+        },
+        body: JSON.stringify({ closingCash })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setActiveSession(null);
+        setActiveSale(null);
+        toast.success("Shift ended successfully");
+        return { success: true, data: data.data };
+      } else {
+        toast.error(data.message || "Failed to close shift");
+        return { success: false, error: data.message };
+      }
+    } catch (err) {
+      toast.error("Network error closing shift");
+      return { success: false, error: "Network error" };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const recordCashMovement = async (type, amount, reason) => {
+    if (!activeSession) return { success: false, error: "No active session" };
+    setLoading(true);
+    try {
+      const res = await fetch(`http://localhost:3000/api/tills/sessions/${activeSession.id}/${type}`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}` 
+        },
+        body: JSON.stringify({ amount, reason })
+      });
+      const data = await res.json();
+      if (data.success) {
+        toast.success(`${type === 'lift' ? 'Cash Lift' : 'Cash Drop'} recorded`);
+        checkActiveSession(tillId); // Refresh state
+        return { success: true };
+      } else {
+        toast.error(data.message || `Failed to record ${type}`);
+        return { success: false, error: data.message };
+      }
+    } catch (err) {
+      toast.error(`Network error recording ${type}`);
+      return { success: false, error: "Network error" };
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const value = {
     activeSession,
     activeSale,
@@ -215,6 +340,11 @@ export const POSProvider = ({ children }) => {
     updateQty,
     completeSale,
     resetSale,
+    holdSale,
+    resumeSale,
+    closeSession,
+    recordCashMovement,
+    suspendedSales,
     lastTouchedId,
     isCartEmpty: !activeSale || !activeSale.lines?.length
   };

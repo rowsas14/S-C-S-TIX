@@ -427,6 +427,24 @@ export class SalesService {
       });
     });
   }
+  /**
+   * Get Suspended Sales
+   */
+  static async getSuspendedSales(tillSessionId: number) {
+    return prisma.sale.findMany({
+      where: { tillSessionId, status: 'suspended' },
+      include: {
+        lines: {
+          include: {
+            product: { select: { id: true, name: true, sku: true } },
+            variant: { select: { id: true, variantName: true, sku: true } }
+          }
+        },
+        discounts: true
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+  }
 
   /**
    * Suspend / Resume
@@ -434,7 +452,16 @@ export class SalesService {
   static async setStatus(saleId: number, status: 'active' | 'suspended') {
     return prisma.sale.update({
       where: { id: saleId },
-      data: { status }
+      data: { status },
+      include: {
+        lines: {
+          include: {
+            product: { select: { id: true, name: true, sku: true } },
+            variant: { select: { id: true, variantName: true, sku: true } }
+          }
+        },
+        discounts: true
+      }
     });
   }
 
