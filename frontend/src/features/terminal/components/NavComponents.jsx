@@ -53,15 +53,15 @@ export const POSHeader = ({ onSetCustomer }) => {
 };
 
 export const SearchBar = ({ onSearch, searchInputRef }) => (
-  <div className="px-8 pt-3 pb-2">
+  <div className="px-3 pt-3 pb-2">
     <div className="relative group">
-      <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 group-focus-within:text-brand-primary transition-colors" />
+      <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9CA3AF] group-focus-within:text-[#2563EB] transition-colors" />
       <input
         ref={searchInputRef}
         type="text"
         placeholder="Search products, barcodes (F1)..."
         onChange={(e) => onSearch(e.target.value)}
-        className="w-full bg-slate-100 border-2 border-transparent rounded-2xl py-3.5 pl-12 pr-4 text-[15px] font-semibold text-brand-navy focus:bg-white focus:border-brand-primary focus:ring-4 focus:ring-brand-primary/10 transition-all outline-none placeholder:text-slate-400 shadow-sm"
+        className="w-full bg-[#FFFFFF] border border-[#D1D5DB] h-[60px] pl-12 pr-4 rounded-[8px] text-[16px] font-medium text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/5 transition-all outline-none shadow-sm"
       />
     </div>
   </div>
@@ -80,7 +80,7 @@ const HeaderButton = ({ icon: Icon, onClick, label, color }) => (
 
 export const CategoryTabs = ({ categories, activeCategory, onSelectCategory }) => {
   return (
-    <div className="bg-white border-b border-slate-100 px-8 py-3 flex items-center gap-3 overflow-x-auto no-scrollbar scroll-smooth">
+    <div className="px-8 py-3 flex items-center gap-3 overflow-x-auto no-scrollbar scroll-smooth">
       {categories.map((cat) => (
         <button
           key={cat.id || cat.name}

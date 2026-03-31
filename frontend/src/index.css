@@ -2,20 +2,23 @@
 
 @theme {
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  
-  /* Research-Backed High-Visibility Palette */
-  --color-brand-primary: #007ACC;       /* High-Visibility Blue */
-  --color-brand-secondary: #FFA500;     /* Contrasting Orange */
-  --color-brand-success: #28A745;       /* Medium Green Success */
-  --color-brand-error: #DC3545;         /* Bold Red Error */
-  --color-brand-warning: #FFC107;       /* Bright Amber Warning */
-  
+
+  /* New Core Configuration Palette */
+  --color-brand-primary: #2563EB;     /* Highlight / Navy Blue */
+  --color-brand-secondary: #FFA500;   /* Contrasting Orange */
+  --color-brand-success: #28A745;     /* Medium Green Success */
+  --color-brand-error: #DC3545;       /* Bold Red Error */
+  --color-brand-warning: #FFC107;     /* Bright Amber Warning */
+
   /* Modern Surface Backgrounds */
-  --color-bg-canvas: #FFFFFF;           /* Pure White Canvas for Max Contrast */
-  --color-bg-surface: #F8FAFC;          /* Extremely light gray surface */
-  --color-bg-recessed: #F1F5F9;         /* Inactive regions */
-  --color-brand-navy: #1E293B;          /* Deep Slate for Text/UI */
+  --color-brand-navy: #111827;        /* Main Text Color */
+  --color-brand-muted: #6B7280;       /* Secondary Text Color */
+  --color-brand-disabled: #9CA3AF;    /* Disabled UI Elements */
   
+  --color-bg-canvas: #F8FAFC;         /* Light Canvas Gray */
+  --color-bg-surface: #F8FAFC;        /* Extremely light gray surface */
+  --color-bg-recessed: #F1F5F9;       /* Inactive regions */
+
   --shadow-premium: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
   --shadow-electric: 0 10px 15px -3px rgb(0 122 204 / 0.3);
 }
@@ -28,7 +31,12 @@
     font-family: var(--font-sans);
   }
 
-  h1, h2, h3, h4, h5, h6 {
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     @apply font-bold tracking-tight text-brand-navy;
   }
 }
@@ -37,7 +45,7 @@
   .glass-card {
     @apply bg-white border border-slate-200 shadow-sm rounded-[16px];
   }
-  
+
   .btn-secondary {
     @apply bg-bg-recessed text-brand-navy font-bold rounded-xl transition-all active:scale-95 text-center border border-slate-200;
   }
@@ -56,10 +64,12 @@
   .no-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
   .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
   }
+
   .electric-gradient {
     background: linear-gradient(135deg, #070430 0%, #1A1A4D 100%);
   }

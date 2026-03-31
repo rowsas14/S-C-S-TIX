@@ -4,19 +4,6 @@ import { Tag, CreditCard, Banknote, QrCode, Split, ChevronRight } from 'lucide-r
 export const CartSummary = ({ subtotal, tax, discount, total, onCheckout }) => {
   return (
     <div className="flex flex-col gap-3 px-4 pb-4">
-      {/* Promo Section - Simple & Functional */}
-      <div className="bg-slate-50 p-4 rounded-[20px] border border-slate-200 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center border border-slate-200">
-            <Tag className="w-4 h-4 text-brand-primary" />
-          </div>
-          <span className="text-[15px] font-bold text-brand-navy">Voucher / Promo Code</span>
-        </div>
-        <button className="px-4 py-2 bg-white border border-slate-200 text-brand-navy rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-slate-100 transition-all active:scale-95">
-          Applied
-        </button>
-      </div>
-
       {/* Totals Section - High Visibility Research-Backed */}
       <div className="bg-white rounded-[24px] shadow-sm border border-slate-200 overflow-hidden">
         <div className="p-5 space-y-2">

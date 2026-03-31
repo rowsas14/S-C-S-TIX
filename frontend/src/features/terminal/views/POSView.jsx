@@ -220,22 +220,15 @@ export default function POSView() {
   };
 
   useEffect(() => {
-    if (isCatalogOpen && searchInputRef.current) {
-      setTimeout(() => {
-        searchInputRef.current.focus();
-      }, 350); // Delay to match drawer transition (300ms)
+    if (searchInputRef.current) {
+      searchInputRef.current.focus();
     }
   }, [isCatalogOpen]);
 
   return (
     <div className="h-[100dvh] w-screen flex flex-col bg-bg-canvas overflow-hidden font-sans">
-      {/* ─── Global Header ─── */}
-      <POSHeader 
-        onSetCustomer={() => toast.info("Customer Selection - Coming Soon")}
-      />
-
       {/* ─── Main Terminal Layout ─── */}
-      <div className="pos-container flex-1 flex gap-6 px-6 pt-4 pb-4 overflow-hidden relative">
+      <div className="pos-container flex-1 flex gap-3 px-3 pt-3 pb-3 overflow-hidden relative">
 
         {/* Global Loading Overlay */}
         {posLoading && (
@@ -246,8 +239,8 @@ export default function POSView() {
         )}
 
         {/* ═══ LEFT: Product Catalog (60%) ═══ */}
-        <div className={`product-panel flex-1 flex flex-col bg-white rounded-t-[32px] border-t border-x border-slate-200 overflow-hidden min-w-0 
-          ${isCatalogOpen ? 'drawer-open' : 'drawer-closed'} transition-all duration-300 ease-in-out shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.05)]`}>
+        <div className={`product-panel flex-1 flex flex-col bg-white rounded-[6px] border border-slate-200 overflow-hidden min-w-0 
+          ${isCatalogOpen ? 'drawer-open' : 'drawer-closed'} transition-all duration-300 ease-in-out shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.05)] head-panel`}>
           
           {/* Search Above Products - Research-Backed Position */}
           <SearchBar onSearch={setSearchQuery} searchInputRef={searchInputRef} />
@@ -259,14 +252,14 @@ export default function POSView() {
             onSelectCategory={setActiveCategory}
           />
 
-          <div className="flex-1 overflow-y-auto px-10 pt-8 pb-12 no-scrollbar bg-slate-50/30">
+          <div className="flex-1 overflow-y-auto p-[6px] no-scrollbar bg-transparent">
             {loading ? (
               <div className="h-full flex flex-col items-center justify-center gap-6 text-slate-300">
                 <Loader2 className="w-16 h-16 animate-spin text-brand-primary" strokeWidth={1} />
                 <span className="font-black text-sm tracking-[0.3em] uppercase text-slate-400">Syncing Inventory</span>
               </div>
             ) : filteredProducts.length > 0 ? (
-              <div className="product-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-3 gap-6">
+              <div className="product-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
                 {filteredProducts.map(product => (
                   <ProductCard key={product.id} product={product} onAdd={handleAddToCart} />
                 ))}
@@ -281,7 +274,7 @@ export default function POSView() {
         </div>
 
         {/* ═══ RIGHT: Checkout Sidebar (40%) ═══ */}
-        <div className={`transaction-panel flex-shrink-0 bg-white flex flex-col rounded-t-[32px] border-t border-x border-slate-200 overflow-hidden transition-all duration-300 shadow-[0_-4px_30px_-10px_rgba(0,0,0,0.08)]
+        <div className={`transaction-panel flex-shrink-0 bg-white flex flex-col rounded-[6px] border border-slate-200 overflow-hidden transition-all duration-300 shadow-[0_-4px_30px_-10px_rgba(0,0,0,0.08)]
           ${isCatalogOpen ? 'xl:w-[42%] hidden xl:flex' : 'w-full xl:w-[42%]'}`}>
 
           {/* Panel Header */}
