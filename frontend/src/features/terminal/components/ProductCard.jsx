@@ -5,7 +5,7 @@ export const ProductCard = ({ product, onAdd }) => {
   const { name, price, stock, category, imageUrl } = product;
 
   return (
-    <div 
+    <div
       onClick={() => onAdd(product)}
       className="group bg-white border border-[#D1D5DB] rounded-[6px] overflow-hidden flex flex-col hover:border-[#2563EB] hover:shadow-[0_8px_30px_rgb(37,99,235,0.1)] transition-all cursor-pointer active:scale-[0.98]"
     >
@@ -15,7 +15,7 @@ export const ProductCard = ({ product, onAdd }) => {
           <img src={imageUrl} alt={name} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-slate-100">
-             <LayoutGrid className="w-8 h-8 text-slate-300" strokeWidth={1} />
+            <LayoutGrid className="w-8 h-8 text-slate-300" strokeWidth={1} />
           </div>
         )}
       </div>
@@ -24,7 +24,6 @@ export const ProductCard = ({ product, onAdd }) => {
       <div className="p-3 flex flex-col flex-1">
         <div className="mb-auto">
           <h3 className="font-bold text-[#111827] text-[14px] leading-tight line-clamp-2 uppercase tracking-tight">{name}</h3>
-          <p className="text-[#6B7280] text-[10px] font-bold uppercase tracking-wider mt-1">{category?.name || 'General'}</p>
         </div>
 
         <div className="mt-4 flex items-center justify-between">

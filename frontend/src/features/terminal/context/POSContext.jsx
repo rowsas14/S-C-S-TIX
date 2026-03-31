@@ -138,13 +138,20 @@ export const POSProvider = ({ children }) => {
     if (!sale) return;
 
     try {
+      const payload = {
+        ...itemData,
+        productId: itemData.productId ? Number(itemData.productId) : undefined,
+        variantId: itemData.variantId ? Number(itemData.variantId) : null,
+        qty: Number(itemData.qty || 1)
+      };
+
       const res = await fetch(`http://localhost:3000/api/sales/${sale.id}/items`, {
         method: 'POST',
         headers: { 
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${token}` 
         },
-        body: JSON.stringify(itemData)
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (data.success) {

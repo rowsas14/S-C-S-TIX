@@ -28,7 +28,10 @@ export class SalesService {
     const count = await prisma.sale.count({
       where: { createdAt: { gte: new Date(new Date().setHours(0, 0, 0, 0)) } }
     });
-    const saleRef = `SAL-${dateStr}-${(count + 1).toString().padStart(4, '0')}`;
+    
+    // Add a random suffix to prevent collisions even if count is same
+    const suffix = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const saleRef = `SAL-${dateStr}-${(count + 1).toString().padStart(4, '0')}-${suffix}`;
 
     return prisma.sale.create({
       data: {

@@ -3,17 +3,17 @@ import { POSHeader, CategoryTabs, SearchBar } from '../components/NavComponents'
 import { ProductCard } from '../components/ProductCard';
 import { CartItem } from '../components/CartItem';
 import { CartSummary } from '../components/CartSummary';
-import { 
-  RotateCcw, 
-  ChevronLeft, 
-  Search, 
-  Loader2, 
-  Pause, 
-  ListOrdered, 
-  Play, 
-  X, 
-  Monitor, 
-  Calculator, 
+import {
+  RotateCcw,
+  ChevronLeft,
+  Search,
+  Loader2,
+  Pause,
+  ListOrdered,
+  Play,
+  X,
+  Monitor,
+  Calculator,
   ArrowRight,
   AlertCircle,
   Layout
@@ -34,8 +34,8 @@ import '../styles/tablet-768.css';
 export default function POSView() {
   const navigate = useNavigate();
   const { token, outletId } = useAuth();
-  const { 
-    activeSession, activeSale, addToCart, updateQty, completeSale, resetSale, 
+  const {
+    activeSession, activeSale, addToCart, updateQty, completeSale, resetSale,
     lastTouchedId, loading: posLoading, holdSale, resumeSale, suspendedSales,
     fetchTills
   } = usePOS();
@@ -57,6 +57,7 @@ export default function POSView() {
   const [activeCategory, setActiveCategory] = useState('all');
 
   const searchInputRef = useRef(null);
+  const heldBillsRef = useRef(null);
   const scannerBuffer = useRef('');
 
   // Map Backend Session lines to UI Cart format
@@ -92,7 +93,7 @@ export default function POSView() {
 
   useEffect(() => {
     if (outletId) {
-        fetchTills(outletId);
+      fetchTills(outletId);
     }
   }, [outletId, fetchTills]);
 
@@ -119,6 +120,21 @@ export default function POSView() {
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, [token, outletId]);
 
+  // Click outside to close Held Transactions dropdown
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (heldBillsRef.current && !heldBillsRef.current.contains(event.target)) {
+        setIsHeldBillsOpen(false);
+      }
+    };
+    if (isHeldBillsOpen) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [isHeldBillsOpen]);
+
   const fetchProducts = async () => {
     setLoading(true);
     try {
@@ -127,7 +143,20 @@ export default function POSView() {
         : 'http://localhost:3000/api/products';
       const res = await fetch(url, { headers: { 'Authorization': `Bearer ${token}` } });
       const data = await res.json();
-      if (data.success) setProducts(data.data);
+      if (data.success) {
+        setProducts(data.data);
+
+        // Extract Unique Categories from Products
+        const cats = data.data.reduce((acc, p) => {
+          const catName = p.category?.name || 'Others Product';
+          if (!acc.find(c => c.name === catName)) {
+            acc.push({ id: catName.toLowerCase(), name: catName });
+          }
+          return acc;
+        }, [{ id: 'all', name: 'All Items' }]);
+
+        setCategories(cats.slice(0, 5));
+      }
     } catch (err) {
       toast.error("Network error fetching inventory");
     }
@@ -195,7 +224,7 @@ export default function POSView() {
 
   const handleCheckout = (method) => {
     if (cart.length === 0) return;
-    
+
     // Always open the new modern split-payment modal
     setInitialPaymentMethod(method === 'split' ? 'card' : method);
     setIsCheckoutOpen(true);
@@ -241,16 +270,16 @@ export default function POSView() {
         {/* ═══ LEFT: Product Catalog (60%) ═══ */}
         <div className={`product-panel flex-1 flex flex-col bg-white rounded-[6px] border border-slate-200 overflow-hidden min-w-0 
           ${isCatalogOpen ? 'drawer-open' : 'drawer-closed'} transition-all duration-300 ease-in-out shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.05)] head-panel`}>
-          
-          {/* Search Above Products - Research-Backed Position */}
-          <SearchBar onSearch={setSearchQuery} searchInputRef={searchInputRef} />
 
-          {/* Category Tabs Integration */}
-          <CategoryTabs 
-            categories={categories}
-            activeCategory={activeCategory}
-            onSelectCategory={setActiveCategory}
-          />
+          {/* Integrated Control Header: Search + Categories */}
+          <div className="bg-white border-b border-slate-100 flex-shrink-0">
+            <SearchBar onSearch={setSearchQuery} searchInputRef={searchInputRef} />
+            <CategoryTabs
+              categories={categories}
+              activeCategory={activeCategory}
+              onSelectCategory={setActiveCategory}
+            />
+          </div>
 
           <div className="flex-1 overflow-y-auto p-[6px] no-scrollbar bg-transparent">
             {loading ? (
@@ -277,81 +306,17 @@ export default function POSView() {
         <div className={`transaction-panel flex-shrink-0 bg-white flex flex-col rounded-[6px] border border-slate-200 overflow-hidden transition-all duration-300 shadow-[0_-4px_30px_-10px_rgba(0,0,0,0.08)]
           ${isCatalogOpen ? 'xl:w-[42%] hidden xl:flex' : 'w-full xl:w-[42%]'}`}>
 
-          {/* Panel Header */}
-          <div className="px-8 pt-4 pb-4 flex items-center justify-between flex-shrink-0 relative">
-            <div className="flex items-center gap-3">
-               <h2 className="text-xl font-black text-brand-navy tracking-tight">Active Basket</h2>
+          {/* Panel Header - Minimalist Style */}
+          <div className="px-[32px] pt-[16px] pb-[16px] flex items-center justify-between flex-shrink-0 relative">
+            <div className="flex items-center gap-[8px]">
+               <h2 className="text-[24px] font-bold text-[#111827] tracking-tight">Active Basket</h2>
             </div>
             
-            <div className="flex items-center gap-3">
-              <div className="relative">
-                {activeSale?.lines?.length > 0 ? (
-                  <button
-                    onClick={holdSale}
-                    className="flex items-center gap-2 px-5 py-2.5 bg-brand-secondary text-black rounded-xl text-xs font-black uppercase tracking-widest shadow-lg shadow-brand-secondary/20 active:scale-95 transition-all"
-                  >
-                    <Pause className="w-4 h-4" />
-                    Hold
-                  </button>
-                ) : (
-                  <button
-                    onClick={() => setIsHeldBillsOpen(!isHeldBillsOpen)}
-                    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all
-                      ${suspendedSales?.length > 0 
-                        ? 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 active:scale-95 shadow-sm' 
-                        : 'bg-slate-100 text-slate-400 opacity-50 cursor-not-allowed'}`}
-                    disabled={!suspendedSales?.length}
-                  >
-                    {isHeldBillsOpen ? <X className="w-4 h-4" /> : <ListOrdered className="w-4 h-4" />}
-                    Held {suspendedSales?.length ? `(${suspendedSales.length})` : ''}
-                  </button>
-                )}
-
-                {/* Inline Held Bills Dropdown - Research-Backed Compact View */}
-                {isHeldBillsOpen && !activeSale?.lines?.length && suspendedSales?.length > 0 && (
-                  <div className="absolute right-0 top-full mt-3 w-80 bg-white rounded-[24px] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] border border-slate-100 z-[70] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-                    <div className="p-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between font-black text-[10px] uppercase tracking-[0.2em] text-slate-400">
-                      <span>Held Transactions</span>
-                    </div>
-                    <div className="max-h-[350px] overflow-y-auto no-scrollbar py-2">
-                       {suspendedSales.map((sale) => (
-                         <div 
-                           key={sale.id}
-                           onClick={() => {
-                             resumeSale(sale.id);
-                             setIsHeldBillsOpen(false);
-                           }}
-                           className="px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors flex items-center justify-between border-b last:border-0 border-slate-100 group"
-                         >
-                            <div className="flex flex-col">
-                               <span className="text-sm font-black text-brand-navy uppercase truncate w-32">{sale.saleRef || `#${sale.id}`}</span>
-                               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
-                                 {new Date(sale.updatedAt || sale.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {sale.lines?.length || 0} Items
-                               </span>
-                            </div>
-                            <div className="text-right">
-                               <p className="text-sm font-black text-brand-primary tabular-nums">£{Number(sale.total).toFixed(2)}</p>
-                            </div>
-                         </div>
-                       ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <button
-                onClick={handleReset}
-                disabled={!activeSale}
-                className="flex items-center justify-center w-11 h-11 bg-slate-50 text-brand-error border border-slate-200 rounded-xl hover:bg-brand-error hover:text-white transition-all disabled:opacity-30 active:scale-95"
-                title="Reset Order"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+            {/* Global Actions moved to Action Row above Totals Card */}
           </div>
 
-          <div className="px-8 pb-4">
-             <div className="h-px bg-slate-100 w-full" />
+          <div className="px-[16px] pb-[12px]">
+            <div className="h-px bg-slate-100 w-full" />
           </div>
 
           {/* Basket Content Area */}
@@ -360,15 +325,15 @@ export default function POSView() {
               /* ─── No Active Session State ─── */
               <div className="h-full flex flex-col items-center justify-center text-center px-12 gap-8 animate-in fade-in zoom-in duration-500">
                 <div className="w-24 h-24 rounded-[40px] bg-slate-50 border-2 border-slate-100 flex items-center justify-center">
-                   <Monitor className="w-10 h-10 text-slate-200" />
+                  <Monitor className="w-10 h-10 text-slate-200" />
                 </div>
                 <div className="space-y-3">
-                   <h3 className="text-2xl font-black text-brand-navy uppercase tracking-tight">Post Locked</h3>
-                   <p className="text-sm font-bold text-slate-400 uppercase tracking-widest leading-relaxed">
-                     Open your register session to start processing transactions
-                   </p>
+                  <h3 className="text-2xl font-black text-brand-navy uppercase tracking-tight">Post Locked</h3>
+                  <p className="text-sm font-bold text-slate-400 uppercase tracking-widest leading-relaxed">
+                    Open your register session to start processing transactions
+                  </p>
                 </div>
-                <button 
+                <button
                   onClick={() => setIsSessionOpen(true)}
                   className="w-full py-6 bg-brand-primary text-white rounded-[24px] font-black text-sm uppercase tracking-[0.2em] shadow-2xl shadow-brand-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center justify-center gap-4"
                 >
@@ -377,7 +342,7 @@ export default function POSView() {
                 </button>
               </div>
             ) : cart.length > 0 ? (
-              <div className="space-y-1">
+              <div className="space-y-[0px] px-[16px]">
                 {cart.map(item => (
                   <CartItem
                     key={item.cartId}
@@ -399,21 +364,66 @@ export default function POSView() {
             )}
           </div>
 
-          {/* Checkout Footer */}
-          <div className="flex-shrink-0 bg-slate-50/50 border-t border-slate-100">
+          {/* Checkout Footer - Standardized Height Controls */}
+          <div className="flex-shrink-0 bg-slate-50/50 border-t border-slate-100 relative">
             <CartSummary
               subtotal={totals.subtotal}
               tax={totals.tax}
               discount={totals.discount}
               total={totals.total}
               onCheckout={handleCheckout}
+              onHold={holdSale}
+              onRecall={() => setIsHeldBillsOpen(!isHeldBillsOpen)}
+              onDiscount={() => toast.info("Manual discount feature coming soon")}
+              onClear={handleReset}
+              suspendedCount={suspendedSales?.length || 0}
+              canHold={cart.length > 0}
             />
+            
+            {/* Held Bills Dropdown - Anchored to Action Row */}
+            {isHeldBillsOpen && (
+              <div 
+                ref={heldBillsRef}
+                className="absolute bottom-[280px] left-[16px] right-[16px] bg-white rounded-[12px] shadow-[0_-20px_50px_-12px_rgba(0,0,0,0.15)] border border-slate-200 z-[70] overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-200"
+              >
+                <div className="p-4 bg-slate-50 border-b border-slate-100 flex items-center justify-between font-bold text-[12px] uppercase tracking-wider text-slate-500">
+                  <span>Held Transactions</span>
+                  <button onClick={() => setIsHeldBillsOpen(false)}><X className="w-4 h-4" /></button>
+                </div>
+                <div className="max-h-[350px] overflow-y-auto no-scrollbar py-2">
+                  {suspendedSales.length > 0 ? (
+                    suspendedSales.map((sale) => (
+                      <div
+                        key={sale.id}
+                        onClick={() => {
+                          resumeSale(sale.id);
+                          setIsHeldBillsOpen(false);
+                        }}
+                        className="px-4 py-3 hover:bg-slate-50 cursor-pointer transition-colors flex items-center justify-between border-b last:border-0 border-slate-100 group"
+                      >
+                        <div className="flex flex-col">
+                          <span className="text-sm font-bold text-[#111827]">{sale.saleRef || `#${sale.id}`}</span>
+                          <span className="text-[11px] text-slate-400">
+                            {new Date(sale.updatedAt || sale.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • {sale.lines?.length || 0} Items
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-sm font-bold text-[#2563EB]">£{Number(sale.total).toFixed(2)}</p>
+                        </div>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="px-4 py-8 text-center text-slate-400 text-sm">No held sales found</div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* Modals */}
-      <SessionModal 
+      <SessionModal
         isOpen={isSessionOpen}
         onClose={() => setIsSessionOpen(false)}
       />
@@ -433,12 +443,12 @@ export default function POSView() {
         saleData={completedSaleData}
       />
 
-      <CloseTillModal 
+      <CloseTillModal
         isOpen={isCloseTillOpen}
         onClose={() => setIsCloseTillOpen(false)}
       />
 
-      <TillManagementModal 
+      <TillManagementModal
         isOpen={isTillManagementOpen}
         onClose={() => setIsTillManagementOpen(false)}
       />

@@ -80,7 +80,7 @@ const HeaderButton = ({ icon: Icon, onClick, label, color }) => (
 
 export const CategoryTabs = ({ categories, activeCategory, onSelectCategory }) => {
   return (
-    <div className="px-8 py-3 flex items-center gap-3 overflow-x-auto no-scrollbar scroll-smooth">
+    <div className="h-14 px-3 flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-slate-100">
       {categories.map((cat) => (
         <button
           key={cat.id || cat.name}
@@ -88,10 +88,10 @@ export const CategoryTabs = ({ categories, activeCategory, onSelectCategory }) =
             const nextCat = activeCategory === cat.id ? 'all' : cat.id;
             onSelectCategory(nextCat);
           }}
-          className={`px-6 py-2.5 rounded-xl text-xs font-bold uppercase tracking-widest transition-all shrink-0 border-2
+          className={`h-10 px-6 rounded-[6px] text-xs font-black uppercase tracking-widest transition-all shrink-0 border
             ${activeCategory === cat.id 
-              ? 'bg-brand-secondary border-brand-secondary text-black shadow-lg shadow-brand-secondary/20' 
-              : 'bg-white border-slate-100 text-slate-400 hover:border-slate-300'}`}
+              ? 'bg-[#2563EB] border-[#2563EB] text-white shadow-lg shadow-[#2563EB]/20' 
+              : 'bg-white border-slate-200 text-[#6B7280] hover:border-[#2563EB]/50 hover:text-[#2563EB]'}`}
         >
           {cat.name}
         </button>
