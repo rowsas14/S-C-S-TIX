@@ -234,9 +234,9 @@ export default function POSView() {
     const result = await completeSale(payments);
     if (result.success) {
       setCompletedSaleData(result.data);
-      setIsCheckoutOpen(false);
-      setIsReceiptOpen(true);
+      // setIsCheckoutOpen(false); -- Keep open for the new SuccessStep to show
     }
+    return result;
   };
 
   const closeReceiptAndNewSale = () => {

@@ -4,301 +4,482 @@ import {
   CreditCard, 
   Banknote, 
   QrCode, 
-  Calculator, 
+  Split as SplitIcon, 
   CheckCircle2, 
-  ChevronRight, 
-  AlertCircle, 
-  Plus, 
+  ChevronLeft,
+  CircleDot,
+  Loader2,
+  Printer,
+  Mail,
+  Ban,
+  ArrowRight,
   Trash2,
-  Undo2,
-  Check
+  Clock,
+  Hash
 } from 'lucide-react';
+import { useToast } from '../../../shared/context/ToastContext';
 
-export default function CheckoutModal({ isOpen, onClose, total, onComplete, loading, initialMethod }) {
-  const [selectedMethod, setSelectedMethod] = useState('card'); // 'cash', 'card', 'qr'
-  const [currentAmount, setCurrentAmount] = useState('');
+/**
+ * CheckoutModal - High Density Industrial POS Design
+ * Supports Single-Method, Multi-Method (Split) flows, and Receipt Success.
+ */
+export default function CheckoutModal({ isOpen, onClose, total, onComplete, loading }) {
+  const toast = useToast();
+
+  // --- States ---
+  const [step, setStep] = useState('select'); // 'select' | 'cash' | 'card' | 'split' | 'success'
+  const [selectedMethod, setSelectedMethod] = useState(null);
+  const [cashReceived, setCashReceived] = useState('');
+  
+  // Split States
   const [appliedPayments, setAppliedPayments] = useState([]);
-  const [qrStep, setQrStep] = useState('scan'); // 'scan' | 'confirm'
+  const [splitAmount, setSplitAmount] = useState('');
+  const [isProcessingCard, setIsProcessingCard] = useState(false);
 
-  const totalPaid = useMemo(() => {
+  // Success Data
+  const [completeData, setCompleteData] = useState(null);
+  const [lockedTotal, setLockedTotal] = useState(0);
+
+  // --- Reset on Open ---
+  useEffect(() => {
+    if (isOpen) {
+      setStep('select');
+      setSelectedMethod(null);
+      setCashReceived('');
+      setAppliedPayments([]);
+      setSplitAmount((total || 0).toFixed(2));
+      setLockedTotal(total || 0);
+      setIsProcessingCard(false);
+      setCompleteData(null);
+    }
+  }, [isOpen]); // Only reset when the modal actually opens, NOT when total changes during sale completion
+
+  // --- Derived Calculations ---
+  const paidSoFar = useMemo(() => {
     return appliedPayments.reduce((sum, p) => sum + p.amount, 0);
   }, [appliedPayments]);
 
-  const remainingBalance = Math.max(0, total - totalPaid);
+  const remaining = useMemo(() => {
+    return Math.max(0, lockedTotal - paidSoFar);
+  }, [lockedTotal, paidSoFar]);
 
+  const change = useMemo(() => {
+    const received = parseFloat(cashReceived) || 0;
+    return Math.max(0, received - lockedTotal);
+  }, [cashReceived, lockedTotal]);
+
+  // Update split input when remaining changes
   useEffect(() => {
-    if (isOpen) {
-      setAppliedPayments([]);
-      setCurrentAmount(total.toFixed(2));
-      setSelectedMethod(initialMethod || 'card');
-      setQrStep('scan');
+    if (step === 'split') {
+        setSplitAmount(remaining.toFixed(2));
     }
-  }, [isOpen, initialMethod, total]);
+  }, [remaining, step]);
 
-  // When switching methods, if the input is empty or full total, update it to remaining
-  useEffect(() => {
-    if (remainingBalance > 0 && (!currentAmount || parseFloat(currentAmount) === total)) {
-        setCurrentAmount(remainingBalance.toFixed(2));
-    }
-  }, [selectedMethod, remainingBalance]);
-
-  const handleNumberClick = (num) => {
-    setCurrentAmount(prev => {
-      if (num === '.' && prev.includes('.')) return prev;
-      return prev + num;
-    });
+  // --- Handlers ---
+  const handleSelectMethod = (method) => {
+    setSelectedMethod(method);
+    if (method === 'cash') setStep('cash');
+    else if (method === 'card') setStep('card');
+    else if (method === 'split') setStep('split');
+    else if (method === 'voucher') toast.info("Voucher terminal coming soon");
   };
 
-  const handleClear = () => setCurrentAmount('');
-  const handleBackspacing = () => setCurrentAmount(prev => prev.slice(0, -1));
+  const handleBack = () => {
+    setStep('select');
+    setCashReceived('');
+    setAppliedPayments([]);
+  };
 
-  const addPayment = () => {
-    const amt = parseFloat(currentAmount);
-    if (!amt || amt <= 0) return;
-    
-    // Add to stack
+  const handleCashConfirm = async () => {
+    const receivedAmt = parseFloat(cashReceived) || 0;
+    if (receivedAmt < lockedTotal) return;
+    const res = await onComplete([{ method: 'cash', amount: lockedTotal }]);
+    if (res?.success) {
+      setCompleteData(res.data);
+      setStep('success');
+    }
+  };
+
+  const addSplitPayment = async (method) => {
+    const amt = parseFloat(splitAmount) || 0;
+    if (amt <= 0) return;
+    if (amt > (remaining + 0.01)) {
+        toast.error("Amount exceeds remaining balance");
+        return;
+    }
+
+    if (method === 'card') {
+      setIsProcessingCard(true);
+      await new Promise(r => setTimeout(r, 1500)); // Simulate terminal
+      setIsProcessingCard(false);
+    }
+
     setAppliedPayments([...appliedPayments, { 
-      id: Date.now(),
-      method: selectedMethod, 
+      id: Date.now(), 
+      method, 
       amount: amt 
     }]);
-
-    // Reset input for next potential split
-    setCurrentAmount('');
   };
 
-  const removePayment = (id) => {
+  const removeSplitPayment = (id) => {
     setAppliedPayments(appliedPayments.filter(p => p.id !== id));
   };
 
-  const handleSubmit = () => {
-    // If no payments applied but button clicked, and balance remains, try to auto-add
-    let finalPayments = [...appliedPayments];
-    if (finalPayments.length === 0 && remainingBalance > 0) {
-        finalPayments.push({ method: selectedMethod, amount: total });
+  const handleCompleteSplit = async () => {
+    if (remaining > 0.01) return;
+    const paymentPayload = appliedPayments.map(p => ({ method: p.method, amount: p.amount }));
+    const res = await onComplete(paymentPayload);
+    if (res?.success) {
+        setCompleteData(res.data);
+        setSelectedMethod('split');
+        setStep('success');
     }
-
-    onComplete(finalPayments.map(p => ({ method: p.method, amount: p.amount })));
   };
 
-  const isComplete = totalPaid >= (total - 0.01);
+  // Simulation for single card payment
+  useEffect(() => {
+    if (step === 'card' && !loading) {
+        const timer = setTimeout(async () => {
+          const res = await onComplete([{ method: 'card', amount: lockedTotal }]);
+         if (res?.success) {
+           setCompleteData(res.data);
+           setStep('success');
+         }
+       }, 2000);
+       return () => clearTimeout(timer);
+    }
+  }, [step, lockedTotal, loading, onComplete]); // Using lockedTotal to prevent race conditions during completion
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 backdrop-blur-sm p-4 font-sans">
-      <div className="bg-white w-full max-w-5xl rounded-[32px] shadow-2xl overflow-hidden flex flex-col md:flex-row h-[90vh] animate-in zoom-in-95 duration-300 border border-slate-200">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-[#111827]/45 backdrop-blur-[2px] animate-in fade-in duration-300">
+      <div className="bg-white w-[780px] min-h-[560px] rounded-[8px] border border-[#E5E7EB] shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
         
-        {/* ═══ LEFT: Payment Selection & Keypad (60%) ═══ */}
-        <div className="flex-1 flex flex-col border-r border-slate-200 bg-white">
-          
-          {/* Header */}
-          <div className="p-10 border-b border-slate-100 bg-slate-50/50">
-             <div className="flex items-center justify-between mb-2">
-                <h2 className="text-3xl font-black text-brand-navy tracking-tight">Payment Portal</h2>
-                <div className={`px-5 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest flex items-center gap-2 border-2
-                  ${isComplete ? 'bg-brand-success/10 border-brand-success text-brand-success' : 'bg-brand-warning/10 border-brand-warning/30 text-brand-warning'}`}>
-                   {isComplete ? <CheckCircle2 className="w-4 h-4" /> : <div className="w-2.5 h-2.5 rounded-full bg-brand-warning animate-pulse" />}
-                   {isComplete ? 'Balanced' : 'Balance Due'}
-                </div>
-             </div>
-             <p className="text-slate-500 font-bold text-sm uppercase tracking-wider">Select a payment method and enter amount</p>
-          </div>
+        {step === 'select' && (
+          <SelectStep total={total} onSelect={handleSelectMethod} onClose={onClose} />
+        )}
+        
+        {step === 'cash' && (
+          <CashStep 
+            total={lockedTotal}
+            cashReceived={cashReceived}
+            setCashReceived={setCashReceived}
+            change={change}
+            onBack={handleBack}
+            onConfirm={handleCashConfirm}
+            loading={loading}
+          />
+        )}
 
-          <div className="flex-1 p-10 space-y-10 overflow-y-auto no-scrollbar">
-            {/* Method Selectors - Larger Targets */}
-            <div className="grid grid-cols-3 gap-5">
-              <MethodButton 
-                active={selectedMethod === 'card'} 
-                onClick={() => setSelectedMethod('card')}
-                icon={CreditCard}
-                label="Card Payment"
-                color="primary"
-              />
-              <MethodButton 
-                active={selectedMethod === 'cash'} 
-                onClick={() => setSelectedMethod('cash')}
-                icon={Banknote}
-                label="Cash Tender"
-                color="success"
-              />
-              <MethodButton 
-                active={selectedMethod === 'qr'} 
-                onClick={() => setSelectedMethod('qr')}
-                icon={QrCode}
-                label="Digital Scan"
-                color="secondary"
-              />
-            </div>
+        {step === 'card' && (
+          <CardStep total={lockedTotal} onBack={handleBack} onCancel={onClose} />
+        )}
 
-            {/* Input & Keypad Section */}
-            <div className="space-y-8">
-               <div className="flex flex-col gap-3">
-                  <label className="text-xs font-black uppercase tracking-widest text-slate-400 ml-2">Paying Now</label>
-                  <div className="bg-slate-50 border-2 border-slate-200 rounded-[28px] p-8 text-6xl font-black text-brand-navy flex items-center justify-between group focus-within:border-brand-primary transition-all shadow-inner">
-                     <span className="text-slate-300">£</span>
-                     <div className="flex items-center gap-2 tabular-nums">
-                        <span>{currentAmount || '0.00'}</span>
-                        <div className="w-1.5 h-12 bg-brand-primary/40 animate-pulse rounded-full" />
-                     </div>
-                  </div>
-               </div>
+        {step === 'split' && (
+          <SplitStep 
+            total={lockedTotal}
+            paidSoFar={paidSoFar}
+            remaining={remaining}
+            splitAmount={splitAmount}
+            setSplitAmount={setSplitAmount}
+            appliedPayments={appliedPayments}
+            onAdd={addSplitPayment}
+            onRemove={removeSplitPayment}
+            onBack={handleBack}
+            onComplete={handleCompleteSplit}
+            isProcessing={isProcessingCard}
+            loading={loading}
+          />
+        )}
 
-               <div className="grid grid-cols-4 gap-4">
-                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, '0', '.', '00'].map(val => (
-                    <KeypadButton key={val} value={val} onClick={handleNumberClick} />
-                  ))}
-                  <button onClick={handleBackspacing} className="h-20 bg-slate-50 border-2 border-slate-100 rounded-2xl flex items-center justify-center text-slate-500 hover:bg-slate-100 active:scale-95 transition-all">
-                    <Undo2 className="w-7 h-7" />
-                  </button>
-                  <button onClick={handleClear} className="h-20 bg-white border-2 border-slate-100 rounded-2xl flex items-center justify-center text-brand-error hover:bg-brand-error/5 active:scale-95 transition-all text-xs font-black uppercase tracking-widest">
-                    Clear
-                  </button>
-                  <button 
-                    onClick={addPayment}
-                    disabled={!currentAmount || parseFloat(currentAmount) <= 0}
-                    className="col-span-2 h-20 bg-brand-primary text-white rounded-2xl font-black uppercase tracking-widest text-sm shadow-xl shadow-brand-primary/20 hover:brightness-110 active:scale-95 transition-all disabled:opacity-20 flex items-center justify-center gap-3"
-                  >
-                    <Plus className="w-5 h-5" /> Confirm Part
-                  </button>
-               </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ═══ RIGHT: Balance & Applied (40%) ═══ */}
-        <div className="w-full md:w-[40%] bg-slate-50 flex flex-col h-full border-l border-slate-200">
-          
-          {/* Summary Panel - Maximum Prominence */}
-          <div className="p-10 space-y-8">
-            <div className="bg-white border-4 border-brand-primary rounded-[32px] p-10 shadow-xl relative overflow-hidden">
-               <div className="relative z-10 flex flex-col items-center text-center">
-                 <span className="text-slate-400 font-black text-xs uppercase tracking-[0.3em] mb-2">Total Remaining</span>
-                 <div className="text-7xl font-black tracking-tighter tabular-nums text-brand-navy">£{remainingBalance.toFixed(2)}</div>
-                 <div className="w-full h-px bg-slate-100 my-6" />
-                 <div className="flex justify-between w-full items-center">
-                    <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Original Total</span>
-                    <span className="text-xl font-black text-brand-navy tabular-nums">£{total.toFixed(2)}</span>
-                 </div>
-               </div>
-            </div>
-
-            {/* Applied Payments Stack */}
-            <div className="space-y-4">
-              <div className="flex items-center justify-between px-2">
-                <span className="text-xs font-black text-slate-500 uppercase tracking-widest">Payment Breakdown</span>
-                <span className="text-[11px] font-black text-brand-primary uppercase tracking-widest bg-brand-primary/10 px-3 py-1 rounded-lg">Collected: £{totalPaid.toFixed(2)}</span>
-              </div>
-              
-              <div className="space-y-3 max-h-[30vh] overflow-y-auto no-scrollbar pr-2">
-                {appliedPayments.length === 0 ? (
-                  <div className="py-16 border-2 border-dashed border-slate-200 rounded-[32px] flex flex-col items-center justify-center text-slate-300 gap-3 bg-white/50">
-                    <Banknote className="w-10 h-10 opacity-30" />
-                    <span className="text-xs font-bold uppercase tracking-widest">No entries yet</span>
-                  </div>
-                ) : (
-                  appliedPayments.map((p) => (
-                    <div key={p.id} className="bg-white p-5 rounded-2xl border border-slate-200 flex items-center justify-between shadow-sm animate-in slide-in-from-right-4 transition-all hover:shadow-md">
-                       <div className="flex items-center gap-4">
-                          <div className={`w-12 h-12 rounded-xl flex items-center justify-center border-2
-                            ${p.method === 'cash' ? 'bg-brand-success/10 border-brand-success/30 text-brand-success' : 'bg-brand-primary/10 border-brand-primary/30 text-brand-primary'}`}>
-                             {p.method === 'cash' ? <Banknote className="w-6 h-6" /> : <CreditCard className="w-6 h-6" />}
-                          </div>
-                          <div>
-                            <div className="text-sm font-black text-brand-navy uppercase">{p.method}</div>
-                            <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Success</div>
-                          </div>
-                       </div>
-                       <div className="flex items-center gap-4">
-                          <span className="text-lg font-black text-brand-navy tabular-nums">£{p.amount.toFixed(2)}</span>
-                          <button onClick={() => removePayment(p.id)} className="p-2.5 bg-slate-50 text-slate-300 hover:text-brand-error hover:bg-brand-error/5 rounded-lg transition-all">
-                            <Trash2 className="w-5 h-5" />
-                          </button>
-                       </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* Footer Actions */}
-          <div className="mt-auto p-10 bg-white border-t border-slate-200 space-y-6">
-             <div className="flex items-center justify-between px-2">
-                <span className="text-xs font-black text-slate-400 uppercase tracking-widest">Transaction Guard</span>
-                <span className={`text-xs font-black uppercase tracking-widest tabular-nums ${isComplete ? 'text-brand-success' : 'text-brand-error'}`}>
-                  {isComplete ? 'Ready to finalize' : `Awaiting £${remainingBalance.toFixed(2)}`}
-                </span>
-             </div>
-             
-             <div className="flex gap-5">
-               <button 
-                 onClick={onClose}
-                 className="px-8 py-6 bg-slate-50 text-slate-500 border border-slate-200 rounded-[24px] font-black text-xs uppercase tracking-[0.2em] hover:bg-slate-100 transition-all active:scale-95"
-               >
-                 Cancel
-               </button>
-               <button 
-                disabled={loading || !isComplete}
-                onClick={handleSubmit}
-                className="flex-1 py-6 bg-brand-success text-black rounded-[24px] font-black text-sm uppercase tracking-[0.2em] shadow-2xl shadow-brand-success/30 hover:brightness-110 active:scale-95 transition-all disabled:opacity-20 disabled:grayscale flex items-center justify-center gap-4 border border-brand-success"
-               >
-                  {loading ? (
-                    <div className="w-6 h-6 border-3 border-black/20 border-t-black rounded-full animate-spin" />
-                  ) : (
-                    <>
-                      <CheckCircle2 className="w-6 h-6" />
-                      Complete Sale
-                    </>
-                  )}
-               </button>
-             </div>
-          </div>
-        </div>
+        {step === 'success' && (
+          <SuccessStep 
+            total={lockedTotal} 
+            method={selectedMethod} 
+            saleData={completeData}
+            onNewSale={onClose} 
+          />
+        )}
       </div>
     </div>
   );
 }
 
-const MethodButton = ({ active, onClick, icon: Icon, label, color }) => {
-  const getStyle = () => {
-    if (color === 'primary') {
-      return active 
-        ? 'bg-brand-primary border-brand-primary text-white shadow-xl shadow-brand-primary/30 scale-[1.02]' 
-        : 'bg-white border-slate-200 text-slate-400 hover:border-brand-primary/50 hover:text-brand-primary';
-    }
-    if (color === 'success') {
-      return active 
-        ? 'bg-brand-success border-brand-success text-black shadow-xl shadow-brand-success/30 scale-[1.02]' 
-        : 'bg-white border-slate-200 text-slate-400 hover:border-brand-success/50 hover:text-brand-success';
-    }
-    return active 
-      ? 'bg-brand-secondary border-brand-secondary text-black shadow-xl shadow-brand-secondary/30 scale-[1.02]' 
-      : 'bg-white border-slate-200 text-slate-400 hover:border-brand-secondary/50 hover:text-brand-secondary';
-  };
+// ─── STEP 1: Method Selection ────────────────────────────────────────────────
+
+const SelectStep = ({ total, onSelect, onClose }) => (
+  <div className="flex-1 flex flex-col p-8">
+    <h2 className="text-[28px] font-bold text-[#111827] mb-8">Select Payment Method</h2>
+    
+    <div className="bg-slate-50 rounded-[8px] py-10 flex flex-col items-center justify-center mb-10 border border-slate-100">
+      <span className="text-[16px] font-semibold text-[#6B7280] mb-2 uppercase tracking-widest">Amount Due</span>
+      <span className="text-[48px] font-extrabold text-[#111827] tabular-nums">£{(total || 0).toFixed(2)}</span>
+    </div>
+
+    <div className="grid grid-cols-2 gap-4 flex-1">
+      <PaymentButton icon={Banknote} label="Cash" subtext="Receive cash" onClick={() => onSelect('cash')} />
+      <PaymentButton icon={CreditCard} label="Card" subtext="Terminal / Contactless" onClick={() => onSelect('card')} />
+      <PaymentButton icon={QrCode} label="Voucher" subtext="Coupon / Code" onClick={() => onSelect('voucher')} />
+      <PaymentButton icon={SplitIcon} label="Split" subtext="Multiple methods" onClick={() => onSelect('split')} />
+    </div>
+
+    <div className="flex gap-4 mt-10">
+      <button onClick={onClose} className="flex-1 h-[52px] bg-white border border-[#D1D5DB] rounded-[8px] font-semibold text-[#111827]">Back to Basket</button>
+      <button onClick={onClose} className="flex-1 h-[52px] bg-[#FEF2F2] border border-[#FCA5A5] rounded-[8px] font-semibold text-[#DC2626]">Cancel</button>
+    </div>
+  </div>
+);
+
+// ─── STEP 2: Split Payment Workspace ─────────────────────────────────────────
+
+const SplitStep = ({ total, paidSoFar, remaining, splitAmount, setSplitAmount, appliedPayments, onAdd, onRemove, onBack, onComplete, isProcessing, loading }) => {
+  const isExceeded = parseFloat(splitAmount) > (remaining + 0.01);
+  const isFullPaid = remaining <= 0.01;
 
   return (
-    <button 
-      onClick={onClick}
-      className={`flex flex-col items-center justify-center p-6 rounded-[28px] border-2 transition-all gap-3
-        ${getStyle()}`}
-    >
-      <Icon className="w-7 h-7" />
-      <span className="font-extrabold uppercase tracking-widest text-[10px]">{label}</span>
-    </button>
+    <div className="flex-1 flex flex-col p-8 relative">
+      {isProcessing && (
+        <div className="absolute inset-0 bg-white/80 backdrop-blur-sm z-50 flex flex-col items-center justify-center animate-in fade-in duration-200">
+          <Loader2 className="w-12 h-12 text-[#2563EB] animate-spin mb-4" />
+          <span className="text-xl font-bold text-[#111827]">Processing Card...</span>
+        </div>
+      )}
+
+      <div className="flex items-center gap-4 mb-8">
+        <button onClick={onBack} className="p-2 hover:bg-slate-100 rounded-full transition-all"><ChevronLeft className="w-6 h-6" /></button>
+        <h2 className="text-[28px] font-bold text-[#111827]">Split Payment</h2>
+      </div>
+
+      <div className="grid grid-cols-2 gap-10 flex-1">
+        {/* Left: Tracker & Input */}
+        <div className="space-y-8">
+          <div className="bg-slate-50/50 p-6 rounded-[8px] border border-slate-100 space-y-3">
+             <div className="flex justify-between items-center text-[#6B7280] font-semibold">
+               <span>Total Due</span>
+               <span className="tabular-nums">£{total.toFixed(2)}</span>
+             </div>
+             <div className="flex justify-between items-center text-[#6B7280] font-semibold">
+               <span>Paid So Far</span>
+               <span className="tabular-nums text-[#16A34A]">£{paidSoFar.toFixed(2)}</span>
+             </div>
+             <div className="h-px bg-slate-200 w-full my-2" />
+             <div className="flex justify-between items-center text-[#111827] font-extrabold text-xl">
+               <span>Remaining</span>
+               <span className="tabular-nums">£{remaining.toFixed(2)}</span>
+             </div>
+          </div>
+
+          <div>
+             <label className="text-[16px] font-semibold text-[#6B7280] mb-2 block uppercase tracking-wider">Amount for this split</label>
+             <div className={`h-[56px] bg-white border rounded-[8px] px-4 flex items-center justify-between text-[24px] font-bold transition-all shadow-sm
+               ${isExceeded ? 'border-[#DC2626] bg-red-50 text-[#DC2626]' : 'border-[#D1D5DB] text-[#111827] focus-within:border-[#2563EB]'}`}>
+               <span>£</span>
+               <input 
+                type="number"
+                value={splitAmount}
+                onChange={(e) => setSplitAmount(e.target.value)}
+                className="bg-transparent border-none text-right outline-none w-full tabular-nums"
+                placeholder="0.00"
+               />
+             </div>
+             {isExceeded && <p className="text-[#DC2626] text-sm mt-2 font-semibold">Amount exceeds remaining balance</p>}
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+             {['Cash', 'Card', 'Voucher'].map(m => (
+               <button 
+                key={m}
+                onClick={() => onAdd(m.toLowerCase())}
+                disabled={isFullPaid || isExceeded}
+                className="h-[72px] bg-white border border-[#D1D5DB] rounded-[8px] text-[20px] font-bold text-[#111827] hover:border-[#2563EB] hover:text-[#2563EB] transition-all active:scale-95 disabled:opacity-20 flex items-center justify-center"
+               >
+                 {m}
+               </button>
+             ))}
+          </div>
+        </div>
+
+        {/* Right: Applied Payments Ledger */}
+        <div className="flex flex-col border border-slate-100 rounded-[8px] bg-slate-50/30 overflow-hidden">
+           <div className="px-6 py-4 bg-slate-50 border-b border-slate-100 font-bold text-[#6B7280] uppercase text-xs tracking-widest">
+             Applied Payments
+           </div>
+           <div className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
+             {appliedPayments.length === 0 ? (
+               <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-3 opacity-50">
+                 <Ban className="w-8 h-8" />
+                 <span className="text-xs font-bold uppercase tracking-widest">None added</span>
+               </div>
+             ) : (
+               appliedPayments.map(p => (
+                 <div key={p.id} className="bg-white p-4 rounded-[6px] border border-slate-200 flex items-center justify-between shadow-sm animate-in slide-in-from-right-4">
+                    <div className="flex items-center gap-3">
+                       <span className="px-2 py-1 bg-slate-50 rounded text-[11px] font-bold uppercase text-[#6B7280] border border-slate-100">{p.method}</span>
+                       <span className="text-lg font-bold text-[#111827] tabular-nums">£{p.amount.toFixed(2)}</span>
+                    </div>
+                    <button onClick={() => onRemove(p.id)} className="p-2 text-slate-300 hover:text-[#DC2626] hover:bg-red-50 rounded transition-all">
+                       <Trash2 className="w-5 h-5" />
+                    </button>
+                 </div>
+               ))
+             )}
+           </div>
+        </div>
+      </div>
+
+      <div className="flex gap-4 mt-8">
+        <button onClick={onBack} className="flex-1 h-[56px] bg-white border border-[#D1D5DB] rounded-[8px] font-semibold text-[#111827]">Back</button>
+        <button 
+          onClick={onComplete}
+          disabled={!isFullPaid || loading}
+          className="flex-[2] h-[56px] bg-[#2563EB] text-white rounded-[8px] font-extrabold text-[20px] shadow-lg shadow-[#2563EB]/20 hover:bg-[#1D4ED8] transition-all active:scale-[0.98] disabled:opacity-20 flex items-center justify-center gap-3"
+        >
+          {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <>Complete Sale <ArrowRight className="w-6 h-6" /></>}
+        </button>
+      </div>
+    </div>
   );
 };
 
-const KeypadButton = ({ value, onClick }) => (
-  <button 
-    onClick={() => onClick(value.toString())}
-    className="h-20 bg-white border-2 border-slate-100 rounded-2xl font-black text-2xl text-brand-navy shadow-sm hover:border-brand-primary/30 hover:bg-slate-50 active:scale-90 transition-all tabular-nums"
-  >
-    {value}
+// ─── STEP 3: Cash Payment Step ──────────────────────────────────────────────
+
+const CashStep = ({ total, cashReceived, setCashReceived, change, onBack, onConfirm, loading }) => (
+  <div className="flex-1 flex flex-col p-8">
+      <div className="flex items-center gap-4 mb-8">
+        <button onClick={onBack} className="p-2 hover:bg-slate-100 rounded-full transition-all"><ChevronLeft className="w-6 h-6" /></button>
+        <h2 className="text-[28px] font-bold text-[#111827]">Cash Payment</h2>
+      </div>
+
+      <div className="grid grid-cols-2 gap-10 flex-1">
+        <div className="space-y-6">
+          <div>
+            <label className="text-[16px] font-semibold text-[#6B7280] mb-2 block uppercase tracking-wider">Cash Received</label>
+            <div className="h-[64px] bg-white border border-[#D1D5DB] rounded-[8px] px-6 flex items-center justify-between text-[32px] font-bold text-[#111827] shadow-inner tabular-nums">
+              <span>£</span>
+              <span>{cashReceived || '0.00'}</span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-3">
+             {[{L:'Exact', V:total.toFixed(2)}, {L:'£10', V:'10'}, {L:'£20', V:'20'}, {L:'£50', V:'50'}, {L:'£100', V:'100'}].map(c => (
+               <button key={c.L} onClick={() => setCashReceived(c.V)} className="h-[48px] border border-[#D1D5DB] rounded-[6px] text-sm font-bold hover:border-[#2563EB] hover:text-[#2563EB]">{c.L}</button>
+             ))}
+          </div>
+
+          <div className="p-8 bg-slate-50 rounded-[8px] flex justify-between items-center border border-slate-100 mt-auto">
+             <span className="text-[18px] font-bold text-[#6B7280]">Change Due</span>
+             <span className={`text-[40px] font-black tabular-nums ${parseFloat(cashReceived) >= total ? 'text-[#16A34A]' : 'text-slate-300'}`}>£{change.toFixed(2)}</span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-3">
+          {[1,2,3,4,5,6,7,8,9,'.',0,'C'].map(v => (
+            <button key={v} onClick={() => v === 'C' ? setCashReceived('') : setCashReceived(p => p + v)} className="h-[72px] bg-white border border-[#D1D5DB] rounded-[8px] text-2xl font-bold hover:bg-slate-50 active:scale-95">{v}</button>
+          ))}
+        </div>
+      </div>
+
+      <button onClick={onConfirm} disabled={parseFloat(cashReceived) < total || loading} className="w-full h-[64px] bg-[#2563EB] text-white rounded-[8px] text-xl font-bold mt-10 shadow-xl shadow-[#2563EB]/20 hover:brightness-110 disabled:opacity-20 flex items-center justify-center gap-3">
+        {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : <><CheckCircle2 className="w-6 h-6" /> Confirm Payment</>}
+      </button>
+  </div>
+);
+
+// ─── STEP 4: Card Payment Step ──────────────────────────────────────────────
+
+const CardStep = ({ total, onBack, onCancel }) => (
+  <div className="flex-1 flex flex-col items-center justify-center p-12 text-center animate-in fade-in zoom-in-95">
+    <div className="w-24 h-24 bg-[#EFF6FF] rounded-full flex items-center justify-center mb-8"><Loader2 className="w-12 h-12 text-[#2563EB] animate-spin" /></div>
+    <h2 className="text-[32px] font-extrabold text-[#111827] mb-2 tracking-tight">Waiting for Terminal</h2>
+    <p className="text-[18px] text-[#6B7280] mb-10 max-w-sm">Please follow instructions on the card terminal to pay <span className="font-bold text-[#111827]">£{total.toFixed(2)}</span></p>
+    <div className="flex gap-4 w-full max-w-sm">
+       <button onClick={onBack} className="flex-1 h-[52px] bg-white border border-[#D1D5DB] rounded-[8px] font-semibold text-[#111827]">Back</button>
+       <button onClick={onCancel} className="flex-1 h-[52px] bg-[#FEF2F2] border border-[#FCA5A5] rounded-[8px] font-semibold text-[#DC2626]">Cancel</button>
+    </div>
+  </div>
+);
+
+// ─── STEP 5: Success & Receipt Step ─────────────────────────────────────────
+
+const SuccessStep = ({ total, method, saleData, onNewSale }) => {
+  const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const orderId = saleData?.saleRef || `#${saleData?.id || '234'}`;
+
+  // Auto-trigger print on success
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      window.print();
+    }, 500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <div className="flex-1 flex flex-col p-[24px] items-center animate-in zoom-in-95 duration-500 overflow-y-auto no-scrollbar">
+      {/* 1. Success header section */}
+      <div className="flex flex-col items-center text-center mt-4">
+        <div className="w-[80px] h-[80px] bg-[#F0FDF4] rounded-full flex items-center justify-center mb-4">
+           <CheckCircle2 className="w-[40px] h-[40px] text-[#16A34A]" />
+        </div>
+        <h2 className="text-[30px] font-bold text-[#111827] leading-tight mb-1">Payment Successful</h2>
+        <p className="text-[14px] font-medium text-[#6B7280]">Transaction completed successfully</p>
+      </div>
+
+      {/* 2. Transaction summary section */}
+      <div className="w-full bg-white border border-[#E5E7EB] rounded-[8px] p-[24px] my-[20px] shadow-sm space-y-[12px]">
+        <div className="flex justify-between items-center text-[16px] font-semibold">
+          <span className="text-[#6B7280]">Paid</span>
+          <span className="text-[#111827]">£{total.toFixed(2)}</span>
+        </div>
+        <div className="flex justify-between items-center text-[16px] font-semibold">
+          <span className="text-[#6B7280]">Method</span>
+          <span className="text-[#111827] capitalize">{method}</span>
+        </div>
+        <div className="flex justify-between items-center text-[16px] font-semibold">
+          <span className="text-[#6B7280]">Order ID</span>
+          <span className="text-[#111827] tabular-nums">{orderId}</span>
+        </div>
+        <div className="flex justify-between items-center text-[16px] font-semibold">
+          <span className="text-[#6B7280]">Time</span>
+          <span className="text-[#111827] tabular-nums">{time}</span>
+        </div>
+      </div>
+
+      {/* 3. Receipt option section */}
+      <div className="w-full flex-1 flex flex-col">
+        <h3 className="text-[16px] font-bold text-[#111827] text-center mb-[20px] uppercase tracking-wider">Choose Receipt Option</h3>
+        <div className="grid grid-cols-3 gap-[12px]">
+          <ReceiptOption icon={Printer} label="Print Receipt" />
+          <ReceiptOption icon={Mail} label="Email Receipt" />
+          <ReceiptOption icon={Ban} label="No Receipt" />
+        </div>
+      </div>
+
+      {/* 4. Final primary action */}
+      <div className="w-full mt-[20px]">
+        <button 
+          onClick={onNewSale}
+          className="w-full h-[56px] bg-[#2563EB] text-white rounded-[8px] font-bold text-[20px] shadow-lg shadow-[#2563EB]/10 hover:bg-[#1D4ED8] transition-all active:scale-[0.98]"
+        >
+          New Sale
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// --- Subcomponents ---
+
+const PaymentButton = ({ icon: Icon, label, subtext, onClick }) => (
+  <button onClick={onClick} className="h-[88px] flex items-center gap-4 px-6 bg-white border border-[#D1D5DB] rounded-[8px] hover:bg-slate-50 hover:border-[#2563EB] transition-all active:scale-[0.98] group text-left shadow-sm">
+    <div className="w-12 h-12 bg-slate-50 flex items-center justify-center rounded-lg group-hover:bg-[#EFF6FF] transition-all"><Icon className="w-7 h-7 text-[#6B7280] group-hover:text-[#2563EB]" /></div>
+    <div><div className="text-[22px] font-bold text-[#111827] leading-none mb-1">{label}</div><div className="text-[14px] font-medium text-[#6B7280]">{subtext}</div></div>
   </button>
 );
 
-const Loader2 = ({ className }) => (
-  <div className={`w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin ${className}`} />
+const ReceiptOption = ({ icon: Icon, label }) => (
+  <button className="h-[64px] bg-white border border-[#D1D5DB] rounded-[8px] flex flex-col items-center justify-center gap-[4px] font-bold text-[#111827] hover:bg-[#EFF6FF] hover:border-[#2563EB] hover:text-[#2563EB] transition-all active:scale-[0.98]">
+    <Icon className="w-5 h-5 opacity-60" />
+    <span className="text-[18px] leading-none">{label}</span>
+  </button>
 );
-
