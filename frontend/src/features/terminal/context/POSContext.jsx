@@ -334,6 +334,80 @@ export const POSProvider = ({ children }) => {
     }
   };
 
+  // --- Discounts & Promotions ---
+
+  const applyPromoCode = async (code) => {
+    if (!activeSale) return { success: false };
+    try {
+        const res = await fetch(`http://localhost:3000/api/sales/${activeSale.id}/promo`, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}` 
+            },
+            body: JSON.stringify({ code })
+        });
+        const data = await res.json();
+        if (data.success || data.id) {
+            setActiveSale(data);
+            toast.success("Promo code applied");
+            return { success: true };
+        } else {
+            toast.error(data.message || "Invalid code");
+            return { success: false, message: data.message };
+        }
+    } catch (err) {
+        toast.error("Error applying promo code");
+        return { success: false };
+    }
+  };
+
+  const applyManualDiscount = async (discountData) => {
+    if (!activeSale) return { success: false };
+    try {
+        const res = await fetch(`http://localhost:3000/api/sales/${activeSale.id}/discount`, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}` 
+            },
+            body: JSON.stringify(discountData)
+        });
+        const data = await res.json();
+        if (data.success || data.id) {
+            setActiveSale(data);
+            toast.success("Discount applied");
+            return { success: true };
+        } else {
+            toast.error(data.message || "Failed to apply discount");
+            return { success: false };
+        }
+    } catch (err) {
+        toast.error("Error applying discount");
+        return { success: false };
+    }
+  };
+
+  const createPromoRequest = async (requestData) => {
+    try {
+        const res = await fetch(`http://localhost:3000/api/pricing/requests`, {
+            method: 'POST',
+            headers: { 
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${token}` 
+            },
+            body: JSON.stringify(requestData)
+        });
+        const data = await res.json();
+        if (data.success || data.id) {
+            return { success: true, data };
+        }
+        return { success: false };
+    } catch (err) {
+        return { success: false };
+    }
+  };
+
   const value = {
     activeSession,
     activeSale,
@@ -351,6 +425,9 @@ export const POSProvider = ({ children }) => {
     resumeSale,
     closeSession,
     recordCashMovement,
+    applyPromoCode,
+    applyManualDiscount,
+    createPromoRequest,
     suspendedSales,
     lastTouchedId,
     isCartEmpty: !activeSale || !activeSale.lines?.length

@@ -27,6 +27,7 @@ import CheckoutModal from '../components/CheckoutModal';
 import ReceiptModal from '../components/ReceiptModal';
 import CloseTillModal from '../components/CloseTillModal';
 import TillManagementModal from '../components/TillManagementModal';
+import DiscountModal from '../components/DiscountModal';
 // Removed HeldBillsModal as per user request for simpler dropdown
 
 import '../styles/tablet-768.css';
@@ -51,6 +52,7 @@ export default function POSView() {
   const [isHeldBillsOpen, setIsHeldBillsOpen] = useState(false);
   const [isCloseTillOpen, setIsCloseTillOpen] = useState(false);
   const [isTillManagementOpen, setIsTillManagementOpen] = useState(false);
+  const [isDiscountModalOpen, setIsDiscountModalOpen] = useState(false);
   const [isSessionOpen, setIsSessionOpen] = useState(false);
   const [completedSaleData, setCompletedSaleData] = useState(null);
   const [initialPaymentMethod, setInitialPaymentMethod] = useState(null);
@@ -374,7 +376,7 @@ export default function POSView() {
               onCheckout={handleCheckout}
               onHold={holdSale}
               onRecall={() => setIsHeldBillsOpen(!isHeldBillsOpen)}
-              onDiscount={() => toast.info("Manual discount feature coming soon")}
+              onDiscount={() => setIsDiscountModalOpen(true)}
               onClear={handleReset}
               suspendedCount={suspendedSales?.length || 0}
               canHold={cart.length > 0}
@@ -451,6 +453,11 @@ export default function POSView() {
       <TillManagementModal
         isOpen={isTillManagementOpen}
         onClose={() => setIsTillManagementOpen(false)}
+      />
+
+      <DiscountModal
+        isOpen={isDiscountModalOpen}
+        onClose={() => setIsDiscountModalOpen(false)}
       />
     </div>
   );
