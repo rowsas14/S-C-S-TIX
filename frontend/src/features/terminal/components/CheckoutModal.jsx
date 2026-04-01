@@ -213,7 +213,6 @@ const SelectStep = ({ total, onSelect, onClose }) => (
     <h2 className="text-[28px] font-bold text-[#111827] mb-8">Select Payment Method</h2>
     
     <div className="bg-slate-50 rounded-[8px] py-10 flex flex-col items-center justify-center mb-10 border border-slate-100">
-      <span className="text-[16px] font-semibold text-[#6B7280] mb-2 uppercase tracking-widest">Amount Due</span>
       <span className="text-[48px] font-extrabold text-[#111827] tabular-nums">£{(total || 0).toFixed(2)}</span>
     </div>
 

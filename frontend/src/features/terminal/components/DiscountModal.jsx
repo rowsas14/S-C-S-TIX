@@ -97,8 +97,8 @@ export default function DiscountModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-6 bg-[#111827]/45 backdrop-blur-[2px] animate-in fade-in duration-300 shadow-2xl">
-      <div className="bg-white w-[680px] min-h-[420px] rounded-[8px] border border-[#D1D5DB] shadow-[0_25px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center p-2 bg-[#111827]/45 backdrop-blur-[2px] animate-in fade-in duration-300 shadow-2xl">
+      <div className="bg-white w-[600px] max-h-[96vh] rounded-[8px] border border-[#D1D5DB] shadow-[0_25px_60px_-12px_rgba(0,0,0,0.35)] overflow-hidden flex flex-col animate-in zoom-in-95 duration-200">
         
         {/* Header - Industrial POS Navigation */}
         {step !== 'select' && (
@@ -245,9 +245,9 @@ export default function DiscountModal({ isOpen, onClose }) {
           {/* STEP 3: APPROVAL REQUIRED */}
           {step === 'approval' && (
             <div className="flex flex-col h-full animate-in fade-in zoom-in-95 duration-400">
-               <div className="bg-[#FFFBEB] border border-[#FEF3C7] p-5 rounded-[8px] mb-8 flex items-center justify-between">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-[#FEF3C7] rounded-full flex items-center justify-center"><Lock className="w-6 h-6 text-[#92400E]" /></div>
+               <div className="bg-[#FFFBEB] border border-[#FEF3C7] p-3 rounded-[8px] mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 bg-[#FEF3C7] rounded-full flex items-center justify-center"><Lock className="w-4 h-4 text-[#92400E]" /></div>
                     <div>
                         <h3 className="text-[18px] font-black text-[#92400E] uppercase tracking-wider leading-none mb-1">Approval Required</h3>
                         <p className="text-[12px] font-bold text-[#A78B00]">Manual override needs supervisor authorization</p>
@@ -259,29 +259,29 @@ export default function DiscountModal({ isOpen, onClose }) {
                   </div>
                </div>
 
-               <div className="flex-1 grid grid-cols-[1fr,280px] gap-10">
+               <div className="flex-1 grid grid-cols-[1fr,240px] gap-4">
                   <div className="flex flex-col">
-                     <div className="bg-slate-50 p-6 rounded-[8px] border border-slate-100 space-y-4 flex-1">
+                     <div className="bg-slate-50 p-3 rounded-[8px] border border-slate-100 space-y-3 flex-1">
                         <div>
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Transaction Detail</span>
-                            <div className="flex justify-between items-center bg-white p-3 rounded-lg border border-slate-100 shadow-sm">
-                                <span className="font-bold text-[#111827]">{selectedLineId ? 'Line Item Override' : 'Total Basket Discount'}</span>
-                                <span className="px-2 py-1 bg-slate-100 rounded text-[10px] font-black text-[#6B7280] uppercase border border-slate-200">Pending</span>
+                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1">Target</span>
+                            <div className="flex justify-between items-center bg-white p-2 rounded-lg border border-slate-100 shadow-sm">
+                                <span className="font-bold text-[#111827] text-[13px]">{selectedLineId ? 'Line Item' : 'Basket'}</span>
+                                <span className="px-1.5 py-0.5 bg-slate-100 rounded text-[9px] font-black text-[#6B7280] uppercase border border-slate-200">Pending</span>
                             </div>
                         </div>
                         <div>
-                            <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Discount Reason</span>
-                            <div className="font-bold text-[#111827] text-lg bg-white p-3 rounded-lg border border-slate-100 shadow-sm">{reason}</div>
+                            <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-1">Reason</span>
+                            <div className="font-bold text-[#111827] text-sm bg-white p-2 rounded-lg border border-slate-100 shadow-sm">{reason}</div>
                         </div>
                      </div>
 
-                     <div className="mt-8 space-y-3">
-                        <div className="flex justify-center gap-4">
+                     <div className="mt-2 space-y-1.5">
+                        <div className="flex justify-center gap-2.5">
                            {[1,2,3,4].map(i => (
-                             <div key={i} className={`w-5 h-5 rounded-full border-4 transition-all duration-300 ${managerPin.length >= i ? 'bg-[#111827] border-[#111827] scale-110 shadow-lg' : 'border-slate-200'}`} />
+                             <div key={i} className={`w-3.5 h-3.5 rounded-full border-[3px] transition-all duration-300 ${managerPin.length >= i ? 'bg-[#111827] border-[#111827] scale-110 shadow-lg' : 'border-slate-200'}`} />
                            ))}
                         </div>
-                        <span className="text-[10px] font-black text-[#6B7280] uppercase tracking-widest text-center block">Enter Manager Security PIN</span>
+                        <span className="text-[10px] font-black text-[#6B7280] uppercase tracking-widest text-center block">Manager PIN</span>
                      </div>
                   </div>
 
@@ -294,7 +294,7 @@ export default function DiscountModal({ isOpen, onClose }) {
                                 else if (num === 'OK') handleApprovelConfirm();
                                 else if (managerPin.length < 4) setManagerPin(p => p + num);
                             }}
-                            className={`h-[72px] border-2 rounded-[12px] text-[24px] font-black transition-all active:scale-[0.92] hover:shadow-md
+                            className={`h-[52px] border-2 rounded-[6px] text-[18px] font-black transition-all active:scale-[0.92] hover:shadow-sm
                                 ${num === 'OK' ? 'bg-[#2563EB] text-white border-[#2563EB] shadow-lg shadow-[#2563EB]/20 hover:bg-[#1D4ED8]' : 'bg-white text-[#111827] border-[#E5E7EB] hover:border-[#D1D5DB]'}`}
                         >
                             {num}
@@ -406,7 +406,7 @@ const DiscountForm = ({ title, discountType, setDiscountType, discountValue, set
       </div>
     </div>
 
-    <div className="flex gap-4 pt-10 border-t border-slate-50">
+    <div className="flex gap-4 pt-4 border-t border-slate-50">
       {onBack && (
         <button onClick={onBack} className="flex-1 h-[64px] bg-white border-2 border-[#E5E7EB] rounded-[10px] font-black text-[#6B7280] hover:bg-slate-50 transition-all active:scale-[0.98]">Back</button>
       )}

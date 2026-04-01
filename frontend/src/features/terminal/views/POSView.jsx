@@ -305,7 +305,7 @@ export default function POSView() {
         </div>
 
         {/* ═══ RIGHT: Checkout Sidebar (40%) ═══ */}
-        <div className={`transaction-panel flex-shrink-0 bg-white flex flex-col rounded-[6px] border border-slate-200 overflow-hidden transition-all duration-300 shadow-[0_-4px_30px_-10px_rgba(0,0,0,0.08)]
+        <div className={`transaction-panel flex-1 bg-white flex flex-col rounded-[6px] border border-slate-200 overflow-hidden transition-all duration-300 shadow-[0_-4px_30px_-10px_rgba(0,0,0,0.08)]
           ${isCatalogOpen ? 'xl:w-[42%] hidden xl:flex' : 'w-full xl:w-[42%]'}`}>
 
           {/* Panel Header - Minimalist Style */}

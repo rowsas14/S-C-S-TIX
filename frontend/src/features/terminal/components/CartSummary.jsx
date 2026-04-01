@@ -84,7 +84,6 @@ export const CartSummary = ({
           <div className="h-px bg-[#E5E7EB] w-full my-2" />
           
           <div className="pt-2 flex flex-col items-end">
-            <span className="text-[14px] font-bold text-[#6B7280] uppercase tracking-wider mb-1">Amount to Pay</span>
             <span className="text-[32px] font-extrabold text-[#111827] tabular-nums leading-none">£{total.toFixed(2)}</span>
           </div>
         </div>
