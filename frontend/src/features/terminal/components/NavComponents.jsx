@@ -6,7 +6,8 @@ import {
   ChevronLeft, 
   UserPlus, 
   History, 
-  LayoutGrid 
+  LayoutGrid,
+  Barcode
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth/context/AuthContext';
@@ -55,14 +56,19 @@ export const POSHeader = ({ onSetCustomer }) => {
 export const SearchBar = ({ onSearch, searchInputRef }) => (
   <div className="px-3 pt-3 pb-2">
     <div className="relative group">
-      <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-[#9CA3AF] group-focus-within:text-[#2563EB] transition-colors" />
+      <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#9CA3AF] group-focus-within:text-[#2563EB] transition-colors" />
       <input
         ref={searchInputRef}
         type="text"
-        placeholder="Search products, barcodes (F1)..."
+        placeholder="Scan barcode or search products..."
         onChange={(e) => onSearch(e.target.value)}
-        className="w-full bg-[#FFFFFF] border border-[#D1D5DB] h-[60px] pl-12 pr-4 rounded-[8px] text-[16px] font-medium text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/5 transition-all outline-none shadow-sm"
+        className="w-full bg-[#FFFFFF] border border-[#D1D5DB] h-[60px] pl-12 pr-20 rounded-[8px] text-[16px] font-semibold text-[#111827] placeholder:text-[#9CA3AF] focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/5 transition-all outline-none shadow-sm"
       />
+      
+      {/* Unified Hardware Status - Barcode Wave Only */}
+      <div className="absolute inset-y-0 right-4 flex items-center pointer-events-none">
+        <Barcode className="w-6 h-6 text-brand-primary/40 group-focus-within:text-brand-primary/60 transition-colors animate-scanner-wave translate-y-[2px]" />
+      </div>
     </div>
   </div>
 );

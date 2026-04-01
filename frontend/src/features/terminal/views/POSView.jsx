@@ -16,7 +16,8 @@ import {
   Calculator,
   ArrowRight,
   AlertCircle,
-  Layout
+  Layout,
+  Barcode
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../features/auth/context/AuthContext';
@@ -245,21 +246,13 @@ export default function POSView() {
     setIsReceiptOpen(false);
     setCompletedSaleData(null);
     setIsCatalogOpen(true);
-    setTimeout(() => {
-      if (searchInputRef.current) searchInputRef.current.focus();
-    }, 100);
   };
 
-  useEffect(() => {
-    if (searchInputRef.current) {
-      searchInputRef.current.focus();
-    }
-  }, [isCatalogOpen]);
 
   return (
     <div className="h-[100dvh] w-screen flex flex-col bg-bg-canvas overflow-hidden font-sans">
       {/* ─── Main Terminal Layout ─── */}
-      <div className="pos-container flex-1 flex gap-3 px-3 pt-3 pb-3 overflow-hidden relative">
+      <div className="pos-container flex-1 flex gap-2 px-2 pt-2 pb-2 overflow-hidden relative">
 
         {/* Global Loading Overlay */}
         {posLoading && (
@@ -270,7 +263,7 @@ export default function POSView() {
         )}
 
         {/* ═══ LEFT: Product Catalog (60%) ═══ */}
-        <div className={`product-panel flex-1 flex flex-col bg-white rounded-[6px] border border-slate-200 overflow-hidden min-w-0 
+        <div className={`product-panel w-[60%] flex flex-col bg-white rounded-[6px] border border-slate-200 overflow-hidden min-w-0 
           ${isCatalogOpen ? 'drawer-open' : 'drawer-closed'} transition-all duration-300 ease-in-out shadow-[0_-4px_20px_-10px_rgba(0,0,0,0.05)] head-panel`}>
 
           {/* Integrated Control Header: Search + Categories */}
@@ -290,7 +283,7 @@ export default function POSView() {
                 <span className="font-black text-sm tracking-[0.3em] uppercase text-slate-400">Syncing Inventory</span>
               </div>
             ) : filteredProducts.length > 0 ? (
-              <div className="product-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
+              <div className="product-grid grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2">
                 {filteredProducts.map(product => (
                   <ProductCard key={product.id} product={product} onAdd={handleAddToCart} />
                 ))}
@@ -305,11 +298,11 @@ export default function POSView() {
         </div>
 
         {/* ═══ RIGHT: Checkout Sidebar (40%) ═══ */}
-        <div className={`transaction-panel flex-1 bg-white flex flex-col rounded-[6px] border border-slate-200 overflow-hidden transition-all duration-300 shadow-[0_-4px_30px_-10px_rgba(0,0,0,0.08)]
-          ${isCatalogOpen ? 'xl:w-[42%] hidden xl:flex' : 'w-full xl:w-[42%]'}`}>
+        <div className={`transaction-panel w-[40%] bg-white flex flex-col rounded-[6px] border border-slate-200 overflow-hidden transition-all duration-300 shadow-[0_-4px_30px_-10px_rgba(0,0,0,0.08)]
+          ${isCatalogOpen ? 'hidden xl:flex' : 'w-full xl:w-[40%]'}`}>
 
           {/* Panel Header - Minimalist Style */}
-          <div className="px-[32px] pt-[16px] pb-[16px] flex items-center justify-between flex-shrink-0 relative">
+          <div className="px-[16px] pt-[12px] pb-[12px] flex items-center justify-between flex-shrink-0 relative">
             <div className="flex items-center gap-[8px]">
                <h2 className="text-[24px] font-bold text-[#111827] tracking-tight">Active Basket</h2>
             </div>
@@ -357,11 +350,11 @@ export default function POSView() {
               </div>
             ) : (
               /* ─── Empty Basket State ─── */
-              <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-6 opacity-30 animate-in fade-in duration-700">
-                <div className="w-24 h-24 rounded-[40px] bg-slate-50 border-2 border-slate-100 flex items-center justify-center">
-                  <RotateCcw className="w-10 h-10 text-slate-200" />
+              <div className="h-full flex flex-col items-center justify-center text-slate-300 gap-4 animate-in fade-in duration-700">
+                <div className="w-20 h-20 rounded-[32px] bg-slate-50 border-2 border-slate-200/50 flex items-center justify-center shadow-inner">
+                  <Barcode className="w-10 h-10 text-slate-300/40" />
                 </div>
-                <span className="font-black text-xs tracking-[0.3em] uppercase text-slate-400">Awaiting Items...</span>
+                <span className="font-black text-[11px] uppercase tracking-[0.3em] text-slate-400">Basket Empty</span>
               </div>
             )}
           </div>

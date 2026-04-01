@@ -28,4 +28,7 @@ router.post('/:id/void', authMiddleware, roleGuard(['super_admin', 'supervisor']
 // Receipts
 router.get('/:id/receipt', authMiddleware, roleGuard(allowedRoles), SalesController.getReceipt);
 
+// Search
+router.get('/search', authMiddleware, roleGuard(allowedRoles), SalesController.searchSales);
+
 export { router as salesRouter };

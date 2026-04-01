@@ -127,4 +127,14 @@ export class SalesController {
       res.status(404).json({ message: error.message });
     }
   }
+
+  static async searchSales(req: Request, res: Response) {
+    try {
+      const { q } = req.query;
+      const sales = await SalesService.searchSales(q as string);
+      return success(res, sales);
+    } catch (error: any) {
+      res.status(400).json({ message: error.message });
+    }
+  }
 }

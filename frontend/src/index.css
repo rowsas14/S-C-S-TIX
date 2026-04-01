@@ -73,4 +73,28 @@
   .electric-gradient {
     background: linear-gradient(135deg, #070430 0%, #1A1A4D 100%);
   }
+
+  @keyframes scanner-wave {
+    0%, 100% { 
+      opacity: 0.3;
+      transform: scale(1);
+    }
+    50% { 
+      opacity: 1;
+      transform: scale(1.1);
+    }
+  }
+
+  @keyframes ready-ping {
+    0% { transform: scale(1); opacity: 1; }
+    75%, 100% { transform: scale(2.5); opacity: 0; }
+  }
+
+  .animate-scanner-wave {
+    animation: scanner-wave 2.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  .animate-ready-ping {
+    animation: ready-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
 }

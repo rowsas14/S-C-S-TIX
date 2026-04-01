@@ -488,4 +488,22 @@ export class SalesService {
       }
     });
   }
+
+  /**
+   * Search Completed Sales
+   */
+  static async searchSales(query: string, outletId?: number) {
+    return prisma.sale.findMany({
+      where: {
+        saleRef: { contains: query },
+        status: 'completed',
+        ...(outletId ? { outletId } : {})
+      },
+      include: {
+        payments: { select: { method: true } }
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 20
+    });
+  }
 }

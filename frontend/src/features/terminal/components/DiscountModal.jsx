@@ -10,7 +10,9 @@ import {
   AlertTriangle,
   ArrowRight,
   Hash,
-  Loader2
+  Loader2,
+  Search,
+  Barcode
 } from 'lucide-react';
 import { usePOS } from '../context/POSContext';
 import { useToast } from '../../../shared/context/ToastContext';
@@ -33,6 +35,7 @@ export default function DiscountModal({ isOpen, onClose }) {
   const [notes, setNotes] = useState('');
   const [promoCode, setPromoCode] = useState('');
   const [selectedLineId, setSelectedLineId] = useState(null);
+  const [itemSearch, setItemSearch] = useState('');
   const [managerPin, setManagerPin] = useState('');
 
   // --- Reset on Open ---
@@ -177,10 +180,33 @@ export default function DiscountModal({ isOpen, onClose }) {
             <div className="space-y-6 flex flex-col h-full animate-in slide-in-from-right-4 duration-300">
               {!selectedLineId ? (
                 <>
-                  <h3 className="text-[12px] font-black text-[#6B7280] mb-2 uppercase tracking-[0.2em]">Select Item From Basket</h3>
+                  <div className="flex items-center justify-between gap-4 mb-2">
+                    <h3 className="text-[12px] font-black text-[#6B7280] uppercase tracking-[0.2em]">Select Item From Basket</h3>
+                    {activeSale?.lines?.length > 5 && (
+                      <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded uppercase">{activeSale.lines.length} Items</span>
+                    )}
+                  </div>
+                  
+                  {/* Compact Search/Scan Filter */}
+                  <div className="relative mb-3 group">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-[#2563EB] transition-colors" />
+                    <input 
+                      type="text"
+                      placeholder="Search or scan item to filter..."
+                      value={itemSearch}
+                      onChange={(e) => setItemSearch(e.target.value)}
+                      className="w-full h-[44px] bg-slate-50 border border-slate-200 rounded-[6px] pl-10 pr-10 text-[14px] font-semibold text-[#111827] placeholder:text-slate-400 focus:bg-white focus:border-[#2563EB] focus:ring-4 focus:ring-[#2563EB]/5 transition-all outline-none"
+                    />
+                    <Barcode className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-300 pointer-events-none" />
+                  </div>
+
                   <div className="flex-1 border border-[#E5E7EB] rounded-[8px] overflow-hidden bg-slate-50/50 shadow-inner">
-                    <div className="max-h-[290px] overflow-y-auto no-scrollbar">
-                        {activeSale?.lines?.map((line) => (
+                    <div className="max-h-[240px] overflow-y-auto no-scrollbar">
+                        {activeSale?.lines?.filter(line => 
+                          !itemSearch || 
+                          line.product?.name?.toLowerCase().includes(itemSearch.toLowerCase()) ||
+                          line.product?.sku?.toLowerCase().includes(itemSearch.toLowerCase())
+                        ).map((line) => (
                             <div 
                                 key={line.id} 
                                 onClick={() => setSelectedLineId(line.id)}
